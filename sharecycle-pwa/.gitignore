@@ -4,3 +4,4 @@ dist
 *.local
 dist_old
 dist_verify_test/
+dist-ios

@@ -1,5 +1,6 @@
 import React,{useState,useEffect,useMemo}from"react";
 import{loadSync,saveSync,newShare,parseShare,pushShare,endShare,pullShare,pushSupported,pushState,pushOn,pushOff,linkPush}from"./sync";
+import{NATIVE,BASE,PAGE,backup,share as nativeShare,copy,allowReminders,setReminders,addEvents,statusBar,tick}from"#native";
 
 // ONE component, ONE return(). No helper functions returning JSX.
 // No React.Fragment. No .map(fn) where fn has its own return.
@@ -21,7 +22,7 @@ const MO={de:["Januar","Februar","März","April","Mai","Juni","Juli","August","S
 const WD={de:["Mo","Di","Mi","Do","Fr","Sa","So"],en:["Mo","Tu","We","Th","Fr","Sa","Su"]};
 const SK="sc-v1";
 const PK="sc-pv1";
-const F="'Plus Jakarta Sans',-apple-system,sans-serif";
+const F="'Plus Jakarta Sans Variable',-apple-system,sans-serif";
 
 const toD=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
 const dif=(a,b)=>Math.round((toD(a)-toD(b))/86400000);
@@ -89,10 +90,35 @@ const nextOvu=(ref,starts,cl)=>{
   const o=addD(a.s,a.len-14);if(dif(o,ref)>=0)return o;
   const b=segOf(addD(a.s,a.len),starts,cl);return b?addD(b.s,b.len-14):null;
 };
+// Share payloads come from outside: keep only known fields in their expected form, so a
+// damaged or manipulated link can never crash the app. null = no usable payload.
+const PH=["period","follicular","ovulation","luteal","pms"];
+const okDay=x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&iso(parse(x))===x;
+const okDays=a=>(Array.isArray(a)?a:[]).filter(okDay).sort();
+const okNum=(v,lo,hi,def)=>Number.isInteger(v)?Math.max(lo,Math.min(hi,v)):def;
+const cleanShare=d=>{
+  if(!d||!okDay(d.lp))return null;
+  const ps=okDays(d.ps),pss=okDays(d.pss);
+  return{nm:typeof d.nm==="string"?d.nm.slice(0,16):"",lp:d.lp,ps:ps.length?ps:[d.lp],cl:okNum(d.cl,20,40,28),pl:okNum(d.pl,2,10,5),
+    ...(pss.length?{pss}:{}),
+    // Links from before the phase selection carry no `sp`: everything is visible.
+    ...(d.sp&&typeof d.sp==="object"?{sp:Object.fromEntries(PH.map(k=>[k,d.sp[k]!==false]))}:{}),sxt:d.sxt!==false};
+};
+// Reminder days for the next six cycles: two days before a period, one day before PMS.
+const remindDays=(starts,pmsStarts,lastOff,cl,rm,from)=>{
+  const out=new Set();let g=segOf(from,starts,cl);
+  for(let i=0;g&&i<6;i++){
+    const p=pmsFor(g,pmsStarts,lastOff);
+    if(rm.pms)out.add(iso(addD(g.s,(p?p.off:g.len-5)-1)));
+    if(rm.period)out.add(iso(addD(g.s,g.len-2)));
+    g=segOf(addD(g.s,g.len),starts,cl);
+  }
+  return[...out].filter(d=>d>=iso(from)).sort();
+};
 // base64url without padding: messengers re-encode or cut off "+", "/" and "=" in links.
 // decShare still accepts the older plain-base64 links, percent-encoded or not.
 const encShare=(d,sp,sxt)=>btoa(unescape(encodeURIComponent(JSON.stringify({...d,sp,sxt})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const decShare=h=>{try{const b=decodeURIComponent(h).replace(/ /g,"+").replace(/-/g,"+").replace(/_/g,"/").replace(/[^A-Za-z0-9+/]/g,"");return JSON.parse(decodeURIComponent(escape(atob(b))));}catch{return null;}};
+const decShare=h=>{try{const b=decodeURIComponent(h).replace(/ /g,"+").replace(/-/g,"+").replace(/_/g,"/").replace(/[^A-Za-z0-9+/]/g,"");return cleanShare(JSON.parse(decodeURIComponent(escape(atob(b)))));}catch{return null;}};
 const loadLS=()=>{try{const r=localStorage.getItem(SK);return r?JSON.parse(r):null;}catch{return null;}};
 const saveLS=s=>{try{localStorage.setItem(SK,JSON.stringify(s));}catch{}};
 // Partner view: the last opened share payload plus that viewer's own appearance prefs.
@@ -147,7 +173,13 @@ const STR={
     liveEnd:"Teilen beenden",liveEndErr:"Keine Verbindung. Bitte später noch einmal.",
     loading:"Kalender wird geladen …",loadErr:"Keine Verbindung. Der Kalender lädt, sobald du online bist.",ended:"Dieser Kalender wird nicht mehr geteilt.",
     secNotify:"MITTEILUNGEN",notify:"Bei neuen Einträgen",notifySub:"Nur ein Hinweis, ohne Details",
-    notifyInstall:"Dafür den Link zuerst zum Home-Bildschirm hinzufügen und dort öffnen.",notifyDenied:"Nicht aktiviert. Bitte Mitteilungen in den iPhone-Einstellungen erlauben."},
+    notifyInstall:"Dafür den Link zuerst zum Home-Bildschirm hinzufügen und dort öffnen.",notifyDenied:"Nicht aktiviert. Bitte Mitteilungen in den iPhone-Einstellungen erlauben.",
+    notShared:"Nicht geteilt",
+    secRemind:"ERINNERUNGEN",remPeriod:"Vor der Periode",remPeriodSub:"Zwei Tage vorher",remPms:"Vor PMS",remPmsSub:"Einen Tag vorher",
+    remNote:"Auf dem Sperrbildschirm steht nur ein neutraler Hinweis, nichts über deinen Zyklus.",remBody:"Zeit für einen Blick in deinen Kalender.",
+    calAdded:"✓ Eingetragen",calDenied:"Kein Zugriff. Bitte Kalender in den iPhone-Einstellungen erlauben.",appleCal:"Apple Kalender",appleCalSub:"Periode & Eisprung eintragen",
+    secInfo:"INFO",privacy:"Datenschutz",help:"Hilfe & Quellen",
+    medical:"Alle Vorhersagen sind Schätzungen. Sie eignen sich nicht zur Verhütung und ersetzen keinen ärztlichen Rat."},
   en:{share:"Share",pPeriod:"Period",pFollicular:"Follicular",pOvulation:"Ovulation",pLuteal:"Luteal",pPms:"PMS",
     day:"Day",of:"of",today:"Today",nextPeriod:"Next period",cycleDay:"Cycle day",
     tagline:"Your private cycle calendar. Start with your last period.",setup:"Set up",
@@ -172,7 +204,13 @@ const STR={
     liveEnd:"Stop sharing",liveEndErr:"No connection. Please try again later.",
     loading:"Loading calendar …",loadErr:"No connection. The calendar loads once you are online.",ended:"This calendar is no longer shared.",
     secNotify:"NOTIFICATIONS",notify:"New entries",notifySub:"Just a heads-up, no details",
-    notifyInstall:"First add the link to your home screen and open it from there.",notifyDenied:"Not enabled. Please allow notifications in your phone's settings."}
+    notifyInstall:"First add the link to your home screen and open it from there.",notifyDenied:"Not enabled. Please allow notifications in your phone's settings.",
+    notShared:"Not shared",
+    secRemind:"REMINDERS",remPeriod:"Before the period",remPeriodSub:"Two days ahead",remPms:"Before PMS",remPmsSub:"One day ahead",
+    remNote:"The lock screen only shows a neutral note, nothing about your cycle.",remBody:"Time for a look at your calendar.",
+    calAdded:"✓ Added",calDenied:"No access. Please allow calendar access in your iPhone's settings.",appleCal:"Apple Calendar",appleCalSub:"Add period & ovulation",
+    secInfo:"INFO",privacy:"Privacy",help:"Help & sources",
+    medical:"All predictions are estimates. They are not suitable for contraception and do not replace medical advice."}
 };
 
 export default function ShareCycle(){
@@ -204,12 +242,16 @@ export default function ShareCycle(){
   const calScrolled=React.useRef(false);
   const curMonthRef=React.useRef(null);
   const[pss,setPss]=useState([]);
+  // iPhone app only: which reminders are on, and feedback of the calendar export.
+  const[rm,setRm]=useState({period:false,pms:false});
+  const[rmErr,setRmErr]=useState(false);
+  const[calMsg,setCalMsg]=useState("");
   const[pv,setPv]=useState(null);
   const[pvRaw,setPvRaw]=useState("");
   const[own,setOwn]=useState(false);
   // Live sharing — owner: `sync` is the active share, `pend` the keys for a link not shared yet.
   const[sync,setSync]=useState(null);
-  const[pend]=useState(newShare);
+  const[pend,setPend]=useState(newShare);
   const[live,setLive]=useState(true);
   const[syncErr,setSyncErr]=useState(false);
   const[endErr,setEndErr]=useState(false);
@@ -254,7 +296,7 @@ export default function ShareCycle(){
     // `ps` (period-start history) was added later — older entries only carry `lp`.
     const y=loadSync();
     if(y?.id){setSync(y);if(y.sp)setSp(y.sp);if(y.sxt!==undefined)setSxt(y.sxt);}
-    if(s?.lp){setNm(s.nm||"");setPs(s.ps&&s.ps.length?s.ps.slice().sort():[s.lp]);setCl(s.cl||28);setPl(s.pl||5);if(s.dk!==undefined)setDk(s.dk);setPss(s.pss&&s.pss.length?s.pss.slice().sort():(s.lps?[s.lps]:[]));setLg(s.lg!==undefined?s.lg:"de");}
+    if(s?.lp){setNm(s.nm||"");setPs(s.ps&&s.ps.length?s.ps.slice().sort():[s.lp]);setCl(s.cl||28);setPl(s.pl||5);if(s.dk!==undefined)setDk(s.dk);setPss(s.pss&&s.pss.length?s.pss.slice().sort():(s.lps?[s.lps]:[]));setLg(s.lg!==undefined?s.lg:"de");if(s.rm)setRm(s.rm);}
     else setSSetup(true);
   },[]);
 
@@ -268,7 +310,7 @@ export default function ShareCycle(){
 
   const lp=ps.length?ps[ps.length-1]:"";
   const lps=pss.length?pss[pss.length-1]:"";
-  useEffect(()=>{if(lp)saveLS({nm,lp,ps,cl,pl,dk,lps,pss,lg});},[nm,lp,ps,cl,pl,dk,lps,pss,lg]);
+  useEffect(()=>{if(lp)saveLS({nm,lp,ps,cl,pl,dk,lps,pss,lg,...(NATIVE?{rm}:{})});},[nm,lp,ps,cl,pl,dk,lps,pss,lg,rm]);
   useEffect(()=>{try{document.documentElement.lang=lg;}catch{}},[lg]);
   useEffect(()=>{if(pvRaw||pvS)savePV({p:pvRaw,dk,lg,...(pvS?{s:pvS}:{})});},[pvRaw,pvS,dk,lg]);
   // "Add to Home Screen" would follow the manifest's start_url ("/") and drop the `#p=`
@@ -284,8 +326,10 @@ export default function ShareCycle(){
   // In a shared-link preview, initialise the phase filters to exactly what the sharer selected,
   // so every shared phase starts visible (non-shared ones are dropped from the pill row below).
   useEffect(()=>{
-    if(pv&&pv.sp){setSpd(!!pv.sp.period);setSfl(!!pv.sp.follicular);setSov(!!pv.sp.ovulation);setSlt(!!pv.sp.luteal);setSpm(!!pv.sp.pms);}
-  },[pv&&JSON.stringify(pv.sp)]);
+    if(!pv)return;
+    const on=k=>!pv.sp||pv.sp[k];
+    setSpd(on("period"));setSfl(on("follicular"));setSov(on("ovulation"));setSlt(on("luteal"));setSpm(on("pms"));
+  },[pv&&(JSON.stringify(pv.sp)||"all")]);
 
   // Resume / back online: retry a pending upload (owner) or fetch the newest state (partner).
   useEffect(()=>{
@@ -301,7 +345,8 @@ export default function ShareCycle(){
     pullShare(sh).then(d=>{
       if(off)return;
       if(d==="gone"){setPv({nm:"",lp:""});setPvRaw("");setPvMsg("ended");return;}
-      if(!d?.lp)return;
+      d=cleanShare(d);
+      if(!d)return;
       const{sp:dsp,sxt:dsxt,...rest}=d;
       setPv(d);setPvRaw(encShare(rest,dsp,dsxt));setPvMsg("");
     }).catch(()=>{if(!off)setPvMsg(m=>m==="loading"?"loadErr":m);});
@@ -377,16 +422,33 @@ export default function ShareCycle(){
   const fdPms=pmsFor(fdSeg,pmsStarts,lastPmsOff);
   const ph=phOf(fd,fdSeg,ad.pl,fdPms?fdPms.off:null);
   const fdc=cycDay(fd,fdSeg);
+  // Partner view: nothing about a phase that is not shared. The cycle day would give the
+  // period start away, so it counts as part of "period".
+  const phVis=!pv||ad.sp[ph]!==false,perVis=!pv||ad.sp.period!==false,ovVis=!pv||ad.sp.ovulation!==false;
   const np=nextPer(fd,starts,ad.cl),du=np?dif(np,fd):null;
   const no=nextOvu(fd,starts,ad.cl),dto=no?dif(no,fd):null;
 
   const pCol=c=>c==="period"?T.coral:c==="ovulation"?T.gold:c==="pms"?T.mauve:c==="follicular"?T.follicular:c==="luteal"?T.luteal:T.muted;
-  const pc=pCol(ph);
-  const plbl=PLBL[L][ph]||"—";
+  const pc=phVis?pCol(ph):T.muted;
+  const plbl=phVis?(PLBL[L][ph]||"—"):S.notShared;
 
   const fillDeg=fdc&&fdLen?fdc/fdLen*360:0;
   const dotPos=fdc?pxy(80,80,58,fillDeg):null;
   const fp=fillDeg>0?(()=>{const p1=pxy(80,80,58,0),p2=pxy(80,80,58,Math.min(fillDeg,359.9)),lg=fillDeg>180?1:0;return`M${p1.x} ${p1.y}A58 58 0 ${lg} 1 ${p2.x} ${p2.y}`;})():null;
+
+  useEffect(()=>{statusBar(dk);},[dk]);
+  useEffect(()=>{backup();}); // copies only what changed since the last render
+  const remKey=!NATIVE||pv?"":remindDays(starts,pmsStarts,lastPmsOff,cl,rm,today).join();
+  useEffect(()=>{
+    if(!NATIVE||pv)return;
+    const at=remKey.split(",").filter(Boolean).map(d=>{const x=parse(d);x.setHours(9);return x;}).filter(x=>x>new Date());
+    setReminders(at,S.remBody);
+  },[remKey,lg]);
+  const toggleRem=async k=>{
+    setRmErr(false);
+    if(!rm[k]&&!await allowReminders().catch(()=>false)){setRmErr(true);return;}
+    setRm(o=>({...o,[k]:!o[k]}));
+  };
 
   const calM=useMemo(()=>{
     const r=[];
@@ -422,40 +484,50 @@ export default function ShareCycle(){
 
   const slink=useMemo(()=>{
     if(!lp)return"";
-    const base=`${location.origin}${location.pathname}`,k=sync||(live?pend:null);
+    const base=BASE(),k=sync||(live?pend:null);
     return k?`${base}#s=${k.id}.${k.key}`:`${base}#p=${encShare({nm,lp,ps,cl,pl,...(sp.pms&&pss.length?{pss}:{})},sp,sxt)}`;
   },[nm,lp,ps,cl,pl,pss,sp,sxt,sync,live]);
 
   // Native share sheet (iOS/Android). Falls back to the clipboard on desktop browsers
   // without navigator.share. Must stay synchronous up to the navigator.share() call,
   // otherwise Safari drops the user-gesture and rejects.
-  const canShare=typeof navigator!=="undefined"&&typeof navigator.share==="function";
-  const copyLink=async()=>{activateLive();try{await navigator.clipboard.writeText(slink);setCp(true);setTimeout(()=>setCp(false),2000);}catch{}};
+  const canShare=!!nativeShare||(typeof navigator!=="undefined"&&typeof navigator.share==="function");
+  const copyLink=async()=>{activateLive();try{await copy(slink);setCp(true);setTimeout(()=>setCp(false),2000);}catch{}};
   const shareLink=async()=>{
     if(!slink)return;
     activateLive();
     if(canShare){
       const data={title:"ShareCycle",text:nm?`${S.shareText} ${nm}`:S.shareTitle,url:slink};
-      try{await navigator.share(data);return;}
-      catch(e){if(e&&e.name==="AbortError")return;}
+      try{await(nativeShare?nativeShare(data):navigator.share(data));return;}
+      catch(e){if(nativeShare||e?.name==="AbortError")return;} // closed without sharing
     }
     copyLink();
   };
 
-  const dlIcal=()=>{
-    if(!as)return;
-    const evts=[];let base=toD(as);
+  // The last logged cycle and the next five: period days and ovulation.
+  const calEvents=()=>{
+    const out=[],who=nm?`${nm} – `:"";
+    if(!as)return out;
+    let base=toD(as);
     const t=toD(new Date());
     while(addD(base,cl)<addD(t,-cl))base=addD(base,cl);
     for(let i=0;i<6;i++){
-      const s=i===0?base:addD(base,i*cl),e=addD(s,pl),n2=nm?`${nm} – ${S.periodEvent}`:S.periodEvent;
-      evts.push(`BEGIN:VEVENT\r\nSUMMARY:${n2}\r\nDTSTART;VALUE=DATE:${iso(s).replace(/-/g,"")}\r\nDTEND;VALUE=DATE:${iso(e).replace(/-/g,"")}\r\nUID:hcp${i}\r\nEND:VEVENT`);
+      const s=addD(base,i*cl),o=addD(s,cl-14);
+      out.push({title:who+S.periodEvent,start:iso(s),end:iso(addD(s,pl)),uid:`period-${iso(s)}@sharecycle`});
+      if(i<4)out.push({title:who+S.ovulationEvent,start:iso(o),end:iso(addD(o,1)),uid:`ovulation-${iso(o)}@sharecycle`});
     }
-    for(let i=0;i<4;i++){
-      const s=addD(base,i*cl+(cl-14)),n2=nm?`${nm} – ${S.ovulationEvent}`:S.ovulationEvent;
-      evts.push(`BEGIN:VEVENT\r\nSUMMARY:${n2}\r\nDTSTART;VALUE=DATE:${iso(s).replace(/-/g,"")}\r\nDTEND;VALUE=DATE:${iso(addD(s,1)).replace(/-/g,"")}\r\nUID:hco${i}\r\nEND:VEVENT`);
+    return out;
+  };
+  const dlIcal=async()=>{
+    const list=calEvents();if(!list.length)return;
+    if(addEvents){
+      if(calMsg==="calAdded")return; // a second tap would add everything twice
+      try{setCalMsg(await addEvents(list)?"calAdded":"calDenied");}catch{setCalMsg("calDenied");}
+      return;
     }
-    const uri="data:text/calendar;charset=utf-8,"+encodeURIComponent(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ShareCycle//${L.toUpperCase()}\r\n${evts.join("\r\n")}\r\nEND:VCALENDAR`);
+    const day=d=>d.replace(/-/g,""),esc=x=>x.replace(/[\\;,]/g,"\\$&"),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+    const evts=list.map(e=>`BEGIN:VEVENT\r\nUID:${e.uid}\r\nDTSTAMP:${stamp}\r\nSUMMARY:${esc(e.title)}\r\nDTSTART;VALUE=DATE:${day(e.start)}\r\nDTEND;VALUE=DATE:${day(e.end)}\r\nEND:VEVENT`);
+    const uri="data:text/calendar;charset=utf-8,"+encodeURIComponent(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//ShareCycle//${L.toUpperCase()}\r\n${evts.join("\r\n")}\r\nEND:VCALENDAR\r\n`);
     const a=document.createElement("a");a.href=uri;a.target="_blank";a.download=`${nm||"share-cycle"}.ics`;document.body.appendChild(a);a.click();document.body.removeChild(a);
   };
   const gCal=()=>{
@@ -472,10 +544,15 @@ export default function ShareCycle(){
   const GRP={background:T.card2,borderRadius:16,overflow:"hidden"};
   const ROW={display:"flex",justifyContent:"space-between",alignItems:"center",padding:"13px 16px",minHeight:48,borderBottom:`1px solid ${T.line}`};
 
+  // Only days up to today can be logged. A future day opens only to remove an older entry there.
+  const openLP=d=>{
+    if(pv||(d>iso(today)&&ps.indexOf(d)<0&&pss.indexOf(d)<0))return;
+    tick();setLpChoice(d);
+  };
   const startLP=(isoStr)=>{
     if(pv)return;
     cancelLP();
-    lpTimer.current=setTimeout(()=>setLpChoice(isoStr),700);
+    lpTimer.current=setTimeout(()=>openLP(isoStr),700);
   };
   const cancelLP=()=>{if(lpTimer.current){clearTimeout(lpTimer.current);lpTimer.current=null;}};
 
@@ -489,7 +566,7 @@ export default function ShareCycle(){
       const seg=segOf(date,starts,ad.cl);
       const pmsInfo=pmsFor(seg,pmsStarts,lastPmsOff);
       const p=phOf(date,seg,ad.pl,pmsInfo?pmsInfo.off:null);
-      const cdNum=seg&&inM?cycDay(date,seg):null;
+      const cdNum=seg&&inM&&perVis?cycDay(date,seg):null;
       // Solid (vs. hatched) = this period start was actually logged, not predicted.
       const solidPeriod=p==="period"&&!!seg&&seg.logged;
       // Solid (vs. hatched) = the PMS start of this cycle was actually logged, not estimated.
@@ -523,7 +600,7 @@ export default function ShareCycle(){
       if(isT)border=`2.5px solid ${T.ink}`;
       if(isSel)border=`2.5px solid ${T.coral}`;
       dayCells.push(
-        <button key={ci} data-date={iso(date)} onClick={()=>setSel(isSel?null:date)} onTouchStart={e=>{const d=e.currentTarget.getAttribute("data-date");if(d)startLP(d);}} onTouchEnd={cancelLP} onTouchMove={cancelLP} onMouseDown={e=>{if(e.button!==0)return;const d=e.currentTarget.getAttribute("data-date");if(d)startLP(d);}} onMouseUp={cancelLP} onMouseLeave={cancelLP} onContextMenu={e=>{e.preventDefault();if(pv)return;const d=e.currentTarget.getAttribute("data-date");if(d)setLpChoice(d);}} style={{aspectRatio:"1/1",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",borderRadius:11,background:bg,border,opacity:inM?1:.3,position:"relative",fontFamily:F,cursor:"pointer",boxShadow:isSel?`0 0 0 3px ${T.coral}44`:"none",userSelect:"none",WebkitUserSelect:"none"}}>
+        <button key={ci} data-date={iso(date)} onClick={()=>setSel(isSel?null:date)} onTouchStart={e=>{const d=e.currentTarget.getAttribute("data-date");if(d)startLP(d);}} onTouchEnd={cancelLP} onTouchMove={cancelLP} onMouseDown={e=>{if(e.button!==0)return;const d=e.currentTarget.getAttribute("data-date");if(d)startLP(d);}} onMouseUp={cancelLP} onMouseLeave={cancelLP} onContextMenu={e=>{e.preventDefault();const d=e.currentTarget.getAttribute("data-date");if(d&&!lpChoice)openLP(d);}} style={{aspectRatio:"1/1",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",borderRadius:11,background:bg,border,opacity:inM?1:.3,position:"relative",fontFamily:F,cursor:"pointer",boxShadow:isSel?`0 0 0 3px ${T.coral}44`:"none",userSelect:"none",WebkitUserSelect:"none"}}>
           {cdNum&&<span style={{position:"absolute",top:2,right:3,fontSize:12,fontWeight:600,color:dayCol,opacity:.65,lineHeight:1,fontFamily:F}}>{cdNum}</span>}
           <span style={{fontSize:15,fontWeight:fw,color:dayCol,lineHeight:1}}>{date.getDate()}</span>
           {ovSize>0&&(
@@ -575,7 +652,7 @@ export default function ShareCycle(){
 
   return(
     <div style={{height:"100vh",background:T.bg,color:T.ink,fontFamily:F,maxWidth:430,margin:"0 auto",display:"flex",flexDirection:"column",overflow:"hidden"}}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;}html,body{background:${T.bg};overflow-x:hidden;}button{cursor:pointer;border:none;background:none;}input,textarea{user-select:text;-webkit-user-select:text;}@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}@keyframes slideUpBanner{from{transform:translateX(-50%) translateY(20px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}`}</style>
+      <style>{`*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;}html,body{background:${T.bg};overflow-x:hidden;}button{cursor:pointer;border:none;background:none;}input,textarea{user-select:text;-webkit-user-select:text;}@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}@keyframes slideUpBanner{from{transform:translateX(-50%) translateY(20px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}`}</style>
 
       {/* Nav */}
       <nav style={{display:"grid",gridTemplateColumns:"52px 1fr 110px",alignItems:"center",padding:"12px 14px",paddingTop:"calc(12px + env(safe-area-inset-top))",borderBottom:`1px solid ${T.line}`,position:"sticky",top:0,zIndex:50,background:T.bg+"F0",backdropFilter:"blur(16px)"}}>
@@ -615,28 +692,28 @@ export default function ShareCycle(){
             <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
               <div style={{display:"flex",alignItems:"baseline",gap:8}}>
                 <span style={{fontSize:20,fontWeight:800,color:pc,fontFamily:F,lineHeight:1}}>{plbl}</span>
-                <span style={{fontSize:12,color:T.muted,fontFamily:F}}>{ad.nm?S.day+" "+fdc+" · "+ad.nm:S.day+" "+fdc+" "+S.of+" "+fdLen}</span>
+                <span style={{fontSize:12,color:T.muted,fontFamily:F}}>{!perVis?ad.nm:ad.nm?S.day+" "+fdc+" · "+ad.nm:S.day+" "+fdc+" "+S.of+" "+fdLen}</span>
               </div>
               {!itd&&<button onClick={()=>setSel(null)} style={{fontSize:11,color:T.coral,padding:"3px 10px",border:`1px solid ${T.coral}55`,borderRadius:999,background:"none",fontFamily:F,fontWeight:600}}>{"← "+S.today}</button>}
             </div>
             {/* Progress bar */}
-            <div style={{height:6,borderRadius:3,background:T.card3,marginBottom:10,overflow:"hidden"}}>
+            {perVis&&<div style={{height:6,borderRadius:3,background:T.card3,marginBottom:10,overflow:"hidden"}}>
               <div style={{height:"100%",width:`${Math.round(Math.min(fdc/fdLen,1)*100)}%`,borderRadius:3,background:pc,transition:"width .3s"}}/>
-            </div>
-            {pv&&ad.sxt&&ad.sp[ph]!==false&&PTXT[L][ph]&&<div style={{fontSize:12,color:T.ink2,lineHeight:1.4,marginTop:8,fontFamily:F}}>{PTXT[L][ph]}</div>}
+            </div>}
+            {pv&&ad.sxt&&ad.sp[ph]!==false&&PTXT[L][ph]&&<div style={{fontSize:12,color:T.ink2,lineHeight:1.4,margin:"8px 0",fontFamily:F}}>{PTXT[L][ph]}</div>}
             {/* Row 2: facts */}
             <div style={{display:"flex",gap:0}}>
-              <div style={{flex:1,borderRight:`1px solid ${T.line}`}}>
+              {perVis&&<div style={{flex:1,borderRight:`1px solid ${T.line}`}}>
                 <div style={{fontSize:15,fontWeight:700,color:T.ink,fontFamily:F,lineHeight:1}}>{dTxt(du,L)}</div>
                 <div style={{fontSize:9,fontWeight:700,letterSpacing:".08em",textTransform:"uppercase",color:T.muted,fontFamily:F,marginTop:2}}>{S.nextPeriod}</div>
-              </div>
-              {(!pv||ad.sp.ovulation)&&dto!=null&&(
-                <div style={{flex:1,paddingLeft:14}}>
+              </div>}
+              {ovVis&&dto!=null&&(
+                <div style={{flex:1,paddingLeft:perVis?14:0}}>
                   <div style={{fontSize:15,fontWeight:700,color:T.gold,fontFamily:F,lineHeight:1}}>{dTxt(dto,L)}</div>
                   <div style={{fontSize:9,fontWeight:700,letterSpacing:".08em",textTransform:"uppercase",color:T.muted,fontFamily:F,marginTop:2}}>{PLBL[L].ovulation}</div>
                 </div>
               )}
-              {!((!pv||ad.sp.ovulation)&&dto!=null)&&(
+              {perVis&&!(ovVis&&dto!=null)&&(
                 <div style={{flex:1,paddingLeft:14}}>
                   <div style={{fontSize:15,fontWeight:700,color:T.ink2,fontFamily:F,lineHeight:1}}>{fdc}/{fdLen}</div>
                   <div style={{fontSize:9,fontWeight:700,letterSpacing:".08em",textTransform:"uppercase",color:T.muted,fontFamily:F,marginTop:2}}>{S.cycleDay}</div>
@@ -763,8 +840,30 @@ export default function ShareCycle(){
               </div>
               {ntfMsg&&<p style={{fontSize:12,color:T.coral,margin:"8px 2px 0",lineHeight:1.5,fontFamily:F}}>{S[ntfMsg]}</p>}
             </div>)}
+            {NATIVE&&!pv&&lp&&(<div>
+              <div style={{fontSize:11,fontWeight:700,letterSpacing:".1em",textTransform:"uppercase",color:T.muted,margin:"18px 2px 6px",fontFamily:F}}>{S.secRemind}</div>
+              <div style={GRP}>
+                {[["period",S.remPeriod,S.remPeriodSub],["pms",S.remPms,S.remPmsSub]].map(([k,t,sub],i)=>
+                  <div key={k} style={{...ROW,borderBottom:i?"none":ROW.borderBottom}}>
+                    <div>
+                      <div style={{fontSize:16,color:T.ink,fontFamily:F}}>{t}</div>
+                      <div style={{fontSize:12,color:T.muted,marginTop:2,fontFamily:F}}>{sub}</div>
+                    </div>
+                    <div role="switch" aria-checked={rm[k]} aria-label={t} onClick={()=>toggleRem(k)} style={{width:50,height:30,flexShrink:0,borderRadius:15,background:rm[k]?T.coral:T.card3,cursor:"pointer",position:"relative",transition:"background .2s"}}>
+                      <div style={{position:"absolute",top:3,left:rm[k]?23:3,width:24,height:24,borderRadius:"50%",background:"#fff",transition:"left .2s",boxShadow:"0 1px 4px rgba(0,0,0,.3)"}}/>
+                    </div>
+                  </div>)}
+              </div>
+              <p style={{fontSize:12,color:rmErr?T.coral:T.muted,margin:"8px 2px 0",lineHeight:1.5,fontFamily:F}}>{rmErr?S.notifyDenied:S.remNote}</p>
+            </div>)}
+            <div style={{fontSize:11,fontWeight:700,letterSpacing:".1em",textTransform:"uppercase",color:T.muted,margin:"18px 2px 6px",fontFamily:F}}>{S.secInfo}</div>
+            <div style={GRP}>
+              <a href={PAGE(L==="de"?"/datenschutz.html":"/privacy.html")} target="_blank" rel="noopener" style={{...ROW,textDecoration:"none"}}><span style={{fontSize:16,color:T.ink,fontFamily:F}}>{S.privacy}</span><span style={{fontSize:16,color:T.coral}}>›</span></a>
+              <a href={PAGE(L==="de"?"/hilfe.html":"/support.html")} target="_blank" rel="noopener" style={{...ROW,borderBottom:"none",textDecoration:"none"}}><span style={{fontSize:16,color:T.ink,fontFamily:F}}>{S.help}</span><span style={{fontSize:16,color:T.coral}}>›</span></a>
+            </div>
+            <p style={{fontSize:12,color:T.muted,margin:"8px 2px 0",lineHeight:1.5,fontFamily:F}}>{S.medical}</p>
             {lp&&<button onClick={()=>setSSetup(false)} style={{display:"block",width:"100%",background:T.coral,color:"#fff",fontSize:16,fontWeight:700,padding:15,borderRadius:16,border:"none",cursor:"pointer",marginTop:16,fontFamily:F}}>{S.save}</button>}
-            {lp&&<button onClick={async()=>{if(confirm(S.confirmDelete)){if(sync){try{await endShare(sync);}catch{alert(S.liveEndErr);return;}saveSync(null);setSync(null);}localStorage.removeItem(SK);setNm("");setPs([]);setPss([]);setCl(28);setPl(5);setSSetup(true);}}} style={{display:"block",width:"100%",background:T.mauve+"22",color:"#FF453A",fontSize:15,fontWeight:500,padding:14,borderRadius:14,marginTop:10,cursor:"pointer",border:"none",fontFamily:F}}>{S.deleteAll}</button>}
+            {lp&&<button onClick={async()=>{if(confirm(S.confirmDelete)){if(sync){try{await endShare(sync);}catch{alert(S.liveEndErr);return;}saveSync(null);setSync(null);}setPend(newShare());localStorage.removeItem(SK);setRm({period:false,pms:false});setSel(null);setNm("");setPs([]);setPss([]);setCl(28);setPl(5);setSSetup(true);}}} style={{display:"block",width:"100%",background:T.mauve+"22",color:"#FF453A",fontSize:15,fontWeight:500,padding:14,borderRadius:14,marginTop:10,cursor:"pointer",border:"none",fontFamily:F}}>{S.deleteAll}</button>}
             <p style={{fontSize:12,color:T.muted,textAlign:"center",marginTop:18,lineHeight:1.5,fontFamily:F}}>{pv?"":S.localNote}</p>
           </div>
         </div>
@@ -857,7 +956,7 @@ export default function ShareCycle(){
               <button onClick={dlIcal} style={{display:"flex",justifyContent:"space-between",alignItems:"center",width:"100%",padding:"13px 16px",background:"transparent",border:"none",cursor:"pointer",textAlign:"left",fontFamily:F}}>
                 <div style={{display:"flex",alignItems:"center",gap:12}}>
                   <span style={{fontSize:22}}>📅</span>
-                  <div><div style={{fontSize:15,color:T.ink,fontWeight:500,fontFamily:F}}>Apple / iCal</div><div style={{fontSize:12,color:T.muted,marginTop:2,fontFamily:F}}>{S.icalSub}</div></div>
+                  <div><div style={{fontSize:15,color:T.ink,fontWeight:500,fontFamily:F}}>{addEvents?S.appleCal:"Apple / iCal"}</div><div style={{fontSize:12,color:T.muted,marginTop:2,fontFamily:F}}>{calMsg?S[calMsg]:addEvents?S.appleCalSub:S.icalSub}</div></div>
                 </div>
                 <span style={{fontSize:16,color:T.coral,fontWeight:600}}>↓</span>
               </button>
@@ -881,6 +980,7 @@ export default function ShareCycle(){
             <div style={{textAlign:"center",fontSize:15,fontWeight:600,color:T.ink2,fontFamily:F,paddingBottom:16}}>
               {parse(lpChoice).toLocaleDateString(L==="en"?"en-US":"de-DE",{weekday:"long",day:"2-digit",month:"long"})}
             </div>
+            {lpChoice<=iso(today)&&<div>
             <button onClick={()=>{setPs(o=>putStart(o,lpChoice));setSel(null);setLpChoice(null);}} style={{display:"flex",alignItems:"center",gap:12,width:"100%",background:T.coral+"22",border:`1.5px solid ${T.coral}55`,borderRadius:16,padding:"14px 18px",marginBottom:10,cursor:"pointer",fontFamily:F}}>
               <span style={{fontSize:22}}>🩸</span>
               <div style={{textAlign:"left"}}>
@@ -895,6 +995,7 @@ export default function ShareCycle(){
                 <div style={{fontSize:12,color:T.muted,fontFamily:F,marginTop:2}}>{S.setPmsStartSub}</div>
               </div>
             </button>
+            </div>}
             {pss.indexOf(lpChoice)>=0&&(
               <button onClick={()=>{setPss(o=>delStart(o,lpChoice));setSel(null);setLpChoice(null);}} style={{display:"flex",alignItems:"center",gap:12,width:"100%",background:T.card2,border:`1.5px solid ${T.line2}`,borderRadius:16,padding:"14px 18px",marginBottom:10,cursor:"pointer",fontFamily:F}}>
                 <span style={{fontSize:22}}>🗑</span>

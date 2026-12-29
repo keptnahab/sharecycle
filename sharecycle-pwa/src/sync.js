@@ -1,6 +1,8 @@
 // Live sharing. The share link carries `#s=<id>.<key>`; the key never leaves the fragment, so
 // the relay (sync-server/) only ever stores data it cannot read. The write token stays on the
 // owner's device and is never part of the link: a partner can read, but not write.
+import { post as send } from '#native';
+
 const API = import.meta.env.VITE_SYNC_URL || 'https://kuehbandner.eu/api.php';
 const OK = 'sc-sync'; // owner: {id,key,tok,sp,sxt,sent}
 
@@ -29,7 +31,7 @@ const open = async ({ id, key }, data) => {
   return JSON.parse(new TextDecoder().decode(pt));
 };
 
-const post = body => fetch(API, { method: 'POST', body: JSON.stringify(body), keepalive: true });
+const post = body => send(API, JSON.stringify(body));
 
 export const pushShare = async (share, text, notify) => {
   const r = await post({ do: 'put', id: share.id, tok: share.tok, data: await seal(share, text), notify });
