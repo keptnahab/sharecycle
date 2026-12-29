@@ -14,7 +14,7 @@ There are no tests or linters configured.
 
 ## Architecture
 
-ShareCycle is a privacy-first menstrual cycle tracking PWA. All user data stays in `localStorage` — no backend, no accounts. The UI is **bilingual (German + English)** via an in-app language toggle (see "Internationalization" below).
+ShareCycle is a privacy-first menstrual cycle tracking PWA. All user data stays in `localStorage`, no accounts. The only backend is an optional, end-to-end encrypted relay for live partner sharing (see "Live sharing"). The UI is **bilingual (German + English)** via an in-app language toggle (see "Internationalization" below).
 
 **Single-component architecture:** All app logic lives in [`src/ShareCycle.jsx`](sharecycle-pwa/src/ShareCycle.jsx) (~600 lines). There are intentionally no helper functions that return JSX — only plain utility functions. The main React component holds all state (~20 hooks) and renders the full UI inline.
 
@@ -63,7 +63,16 @@ without a log keep the default `len-5`. Logging a PMS start therefore never repa
 months either. Logged PMS days render solid, estimated ones hatched; a logged PMS start can
 be removed again via long-press.
 
-**URL sharing:** Share links use hash fragments (`#p=<base64>`). The app detects these on load and enters a read-only preview mode. The share payload is `{nm,lp,ps,cl,pl,sp,sxt}` plus `pss` when PMS is shared, encoded as base64url (`decShare` still reads old plain-base64 links) (`ps` so the partner sees the same past
+**Live sharing (since 2026-12-29, default for new links):** link = `#s=<id>.<key>`.
+- Client: `src/sync.js` (AES-256-GCM via WebCrypto, payload padded). Server: `sync-server/web/api.php`, deployed **by hand** to Strato `/sharecycle/web` (reachable as `https://kuehbandner.eu/api.php`; data in `/sharecycle/data`, created by the script). Netlify does not deploy it.
+- The key exists only in the link fragment and on the devices. The write token `tok` stays in the owner's `sc-sync` `{id,key,tok,sp,sxt,sent}` and must never go into a link.
+- Nothing is uploaded before the owner shares/copies a link with the switch on. Afterwards every change of the shared payload is uploaded (retry on resume/online); `sp`/`sxt` are persisted in `sc-sync`, so the choice of phases is what the partner sees live.
+- "Stop sharing" and "Delete all data" delete the blob; the server keeps a `gone` marker (410) and the partner's cached copy is wiped.
+- Partner refetches on open and on every resume; `sc-pv1` additionally holds `s` (`<id>.<key>`) and the last payload for offline use.
+- Push: empty Web Push (VAPID, no content), max. one per 10 min, only for new/changed period or PMS entries the partner may see. Text comes from `public/push-sw.js`. Never put cycle data in a push.
+- Other paths on kuehbandner.eu redirect (302, path kept) to amazinglighting.design via `sync-server/web/index.php`.
+
+**URL sharing (static `#p=` links, switch off or old links):** Share links use hash fragments (`#p=<base64>`). The app detects these on load and enters a read-only preview mode. The share payload is `{nm,lp,ps,cl,pl,sp,sxt}` plus `pss` when PMS is shared, encoded as base64url (`decShare` still reads old plain-base64 links) (`ps` so the partner sees the same past
 months; links without it fall back to `[lp]`):
 - `sp` — object of 5 phase booleans (`period`, `follicular`, `ovulation`, `luteal`, `pms`) controlling which phases are visible to the partner
 - `sxt` — boolean toggling whether partner-friendly explanation texts are shown
@@ -92,7 +101,7 @@ The partner view survives being installed to the home screen. iOS follows the ma
 to land the partner in the setup sheet. Two things prevent that: the last opened payload plus
 that viewer's appearance prefs are stored under **`sc-pv1`** `{p,dk,lg}` and restored when
 there is no hash *and* no own data (own `sc-v1` data always wins), and while in the partner
-view the manifest link is never added (`manifestUnlessShared` in `vite.config.js`; the app also removes it when restoring from `sc-pv1`) and the app puts `#p=…` back into the URL via
+view `partner.webmanifest` is used (no `start_url`, so iOS installs the page URL; `display:standalone` is needed for push on iOS 16–18; `manifestForShares` in `vite.config.js`) and the app puts the fragment back into the URL via
 `history.replaceState`, so an "Add to Home Screen" captures the full share URL. Never let the
 partner view write to `sc-v1`.
 

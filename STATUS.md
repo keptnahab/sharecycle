@@ -4,7 +4,7 @@ Stand: 2026-12-29. Lebendes Statusdokument — hier reicht ein Blick, um in eine
 
 ## Projekt
 
-ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachige UI: Deutsch + Englisch** per In-App-Umschalter). Alle Daten bleiben in `localStorage` — kein Backend, kein Account.
+ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachige UI: Deutsch + Englisch** per In-App-Umschalter). Alle Daten bleiben in `localStorage`, kein Account; einziges Backend ist der verschlüsselte Abgleich fürs Teilen.
 
 **USP:** Zyklusdaten gezielt und granular mit dem Partner/der Partnerin teilen (phasenweise auswählbar), um Verständnis für PMS und den Zyklus allgemein zu schaffen — ohne die kompletten Gesundheitsdaten preiszugeben.
 
@@ -14,7 +14,7 @@ ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachi
 
 - React 19 + Vite 6, Single-Component-Architektur (`sharecycle-pwa/src/ShareCycle.jsx`)
 - `vite-plugin-pwa` (Workbox, auto-update Service Worker)
-- Datenhaltung: ausschließlich `localStorage` (Key `sc-v1`), kein Server, kein Tracking
+- Datenhaltung: `localStorage` (Key `sc-v1`), optionaler E2E-verschlüsselter Abgleich über Strato, kein Tracking
 - Deployment: Netlify (`netlify.toml`, SPA-Routing)
 
 ## Git-Stand
@@ -82,7 +82,16 @@ Gemeldet: Link-Teilen funktioniert nicht richtig, Updates kommen auf den Homescr
 - **Manifest wird bei `#p=`-Links gar nicht erst eingebunden** (bisher erst nachträglich entfernt), damit iOS die volle Link-URL installiert.
 - Getestet in Chromium (alt gegen neu, Update, Links, Tageswechsel); **auf echtem iPhone noch nicht geprüft**.
 
-**Offene Grundsatzfrage:** Der Share-Link ist eine Momentaufnahme — neue Einträge erreichen das Partner-Icon nie, solange es keinen Server gibt. Vorschlag: Ende-zu-Ende-verschlüsselter Abgleich (Schlüssel nur im Link). Entscheidung liegt bei Michael, weil sie das Versprechen „kein Server" berührt.
+Live seit 2026-12-29 (PR #8).
+
+## Automatischer Abgleich mit dem Partner (2026-12-29, Branch `feature/encrypted-live-share`)
+
+Entscheidung Michael: verschlüsselter Abgleich über den eigenen Strato-Webspace, mit Mitteilung.
+- Neuer Link `#s=<id>.<key>`; Schalter „Automatisch aktualisieren" im Teilen-Menü (Standard an), „Teilen beenden" löscht die Serverdaten. Details in CLAUDE.md → „Live sharing".
+- **Server:** `sync-server/web/{api,index}.php`, von Hand auf Strato nach `/sharecycle/web` geladen (Paket Hosting Plus, PHP 8.4). Änderungen dort immer manuell hochladen.
+- **Domain:** kuehbandner.eu zeigt jetzt auf `/sharecycle/web` (vorher `/amazinglighting`); alles außer `api.php` leitet per 302 auf amazinglighting.design weiter. Zurückstellen: Strato → Domains → kuehbandner.eu → Umleitung Intern → `/amazinglighting`.
+- Subdomain sharecycle.kuehbandner.eu ist angelegt, aber ungenutzt (Strato Basic-SSL gilt nicht für Subdomains) und kann gelöscht werden.
+- **Offen:** Test auf echten iPhones (Icon neu anlegen, Mitteilung). Vor App-Store/öffentlichem Einsatz: Datenschutztexte in APPSTORE.md („kein Server") anpassen und Datenschutzerklärung ergänzen.
 
 ## Lokale Vorschau
 
