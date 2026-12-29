@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "ios": "vite build --mode ios && cap sync ios && cap open ios",
     "ios:sync": "vite build --mode ios && cap sync ios",
+    "ios:test": "bash scripts/ios-simulator-test.sh",
     "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {

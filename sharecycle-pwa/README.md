@@ -32,6 +32,7 @@ Erzeugt den deploy-fertigen `dist/`-Ordner.
 ```bash
 npm run ios            # baut die App und öffnet Xcode (nur auf dem Mac)
 npm run ios:sync       # nur bauen und Projekt abgleichen
+npm run ios:test       # baut die App und testet sie selbstständig im Simulator
 npm run release:check  # fehlen noch Angaben auf den Datenschutz- und Hilfeseiten?
 ```
 Alles Weitere steht in [APPSTORE.md](../APPSTORE.md).

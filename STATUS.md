@@ -114,4 +114,5 @@ Entscheidung Michael: verschlüsselter Abgleich über den eigenen Strato-Webspac
 ## Nächste Schritte / offene Punkte
 
 - **App Store:** Schritte für Michael in APPSTORE.md, Abschnitt 1 (Developer-Konto, Platzhalter auf den Rechtsseiten, Merge, Test auf echtem iPhone, Einreichen).
+- **Simulator-Test abschließen:** `npm run ios:test` auf dem Mac. Im GitHub-Mac-Build kompiliert die App (Release, ohne Signatur) und startet, der Selbsttest lief dort aber noch nicht vollständig grün durch (danach waren keine Mac-Rechner frei).
 - **Noch nicht auf echten iPhones getestet:** iPhone-App, automatisches Aktualisieren, Mitteilungen beim Partner.

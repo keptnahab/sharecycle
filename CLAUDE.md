@@ -9,10 +9,11 @@ npm run dev       # Start dev server at localhost:5173
 npm run build     # Production build → dist/
 npm run preview   # Serve the built dist/ locally
 npm run ios       # Build the iPhone app and open Xcode (Mac only); ios:sync without opening
+npm run ios:test  # Build and self-test in the simulator (Mac only)
 npm run release:check  # Lists unfilled placeholders in the privacy/help pages
 ```
 
-There are no unit tests or linters. `.github/workflows/ios.yml` builds the iPhone app on a GitHub Mac on every push and runs `scripts/ios-selftest.js` in the simulator.
+There are no unit tests or linters. `.github/workflows/ios.yml` builds the iPhone app on a GitHub Mac on every push and runs `npm run ios:test` (`scripts/ios-selftest.js` inside the app).
 
 ## Architecture
 

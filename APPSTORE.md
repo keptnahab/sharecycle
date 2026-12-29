@@ -17,6 +17,7 @@ Voraussetzung: Mac mit Xcode 26 oder neuer (Pflicht von Apple seit 28.04.2026) u
 ```bash
 cd sharecycle-pwa
 npm install
+npm run ios:test   # baut die App und testet sie im Simulator, am Ende steht „Alles in Ordnung.“
 npm run ios        # baut die App, gleicht das Projekt ab und öffnet Xcode
 ```
 
