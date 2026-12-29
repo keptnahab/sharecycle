@@ -2,15 +2,16 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// iOS installs the manifest's start_url ("/") and drops the "#p=" payload. A share link must
-// therefore never see the manifest, not even briefly — so it is only added without that hash.
-const manifestUnlessShared = {
-  name: 'manifest-unless-shared',
+// With the main manifest iOS installs start_url ("/") and drops the share link's fragment.
+// Share links therefore get partner.webmanifest, which has no start_url: the installed app
+// opens the page URL. It keeps display:standalone, which iOS 16–18 require for push.
+const manifestForShares = {
+  name: 'manifest-for-shares',
   enforce: 'post',
   transformIndexHtml: {
     order: 'post',
-    handler: html => html.replace(/<link rel="manifest"[^>]*>/, tag =>
-      `<script>if(location.hash.indexOf("#p=")!==0)document.head.insertAdjacentHTML("beforeend",${JSON.stringify(tag)});</script>`)
+    handler: html => html.replace(/<link rel="manifest"[^>]*>/,
+      `<script>document.head.insertAdjacentHTML("beforeend",'<link rel="manifest" href="/'+(/^#[ps]=/.test(location.hash)?"partner":"manifest")+'.webmanifest">');</script>`)
   }
 };
 
@@ -28,7 +29,7 @@ export default defineConfig({
       manifest: {
         name: 'ShareCycle – Cycle tracker',
         short_name: 'ShareCycle',
-        description: 'Your private cycle calendar. No cloud, no accounts.',
+        description: 'Your private cycle calendar. No accounts, sharing is end-to-end encrypted.',
         theme_color: '#1A111A',
         background_color: '#1A111A',
         display: 'standalone',
@@ -44,6 +45,8 @@ export default defineConfig({
         ]
       },
       workbox: {
+        importScripts: ['push-sw.js'],
+        globIgnores: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         runtimeCaching: [
           {
@@ -67,7 +70,7 @@ export default defineConfig({
         ]
       }
     }),
-    manifestUnlessShared
+    manifestForShares
   ],
   build: { outDir: 'dist', sourcemap: false }
 });
