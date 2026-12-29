@@ -1,6 +1,6 @@
 # STATUS.md
 
-Stand: 2026-08-19. Lebendes Statusdokument — hier reicht ein Blick, um in einem neuen Kontextfenster sofort weiterzumachen.
+Stand: 2026-12-29. Lebendes Statusdokument — hier reicht ein Blick, um in einem neuen Kontextfenster sofort weiterzumachen.
 
 ## Projekt
 
@@ -70,6 +70,19 @@ Behoben:
 - **Titelleiste in der Partner-Vorschau** zeigt `geteilt von NAME` statt der Namens-Pille (nicht klickbar — passt zur read-only-Ansicht).
 - Alle neuen Strings zweisprachig in `STR` (`sharedBy`, `shareLink`, `copyInstead`, `shareTitle`, `shareText`); Pillen-Labels kommen aus `S.pPeriod` usw.
 - `main` (PR #5 Zweisprachigkeit, PR #6 Vormonats-Bugfix/read-only-Partneransicht) wurde in den Branch gemergt und die Konflikte in `ShareCycle.jsx` von Hand aufgelöst.
+
+## App-Update & Share-Link (2026-12-29, Branch `fix/app-update-and-share-link`)
+
+Gemeldet: Link-Teilen funktioniert nicht richtig, Updates kommen auf den Homescreen-Icons nicht an. Netlify war in Ordnung (Live-Bundle = `main`), die Fehler lagen in der App:
+- **Update griff erst nach mehreren Kaltstarts:** iOS setzt Homescreen-Apps fort, statt sie neu zu laden. Eigene SW-Registrierung in `main.jsx` (`injectRegister: null`): Prüfung bei Start, bei jedem Zurückkehren und stündlich; neue Version → automatisch ein Reload.
+- **„Heute" blieb stehen**, wenn die App tagelang im Hintergrund lag → wird beim Zurückkehren aktualisiert.
+- **Geloggter PMS-Beginn fehlte im Share-Link** → Partner sah eine andere Phase. `pss` ist jetzt im Payload, aber nur wenn PMS freigegeben ist.
+- **Zweiter Link in bereits offener App wurde ignoriert** → `hashchange` lädt neu.
+- **Base64-Links konnten durch Messenger beschädigt werden** (`+ / =`) → jetzt base64url; alte Links bleiben lesbar, auch %-kodiert.
+- **Manifest wird bei `#p=`-Links gar nicht erst eingebunden** (bisher erst nachträglich entfernt), damit iOS die volle Link-URL installiert.
+- Getestet in Chromium (alt gegen neu, Update, Links, Tageswechsel); **auf echtem iPhone noch nicht geprüft**.
+
+**Offene Grundsatzfrage:** Der Share-Link ist eine Momentaufnahme — neue Einträge erreichen das Partner-Icon nie, solange es keinen Server gibt. Vorschlag: Ende-zu-Ende-verschlüsselter Abgleich (Schlüssel nur im Link). Entscheidung liegt bei Michael, weil sie das Versprechen „kein Server" berührt.
 
 ## Lokale Vorschau
 
