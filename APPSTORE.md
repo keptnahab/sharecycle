@@ -1,217 +1,180 @@
-# App Store Submission — ShareCycle
+# App Store: Veröffentlichung der iPhone-App
 
-Stand: 2026-07-09. Diese Datei ist Doku/Checkliste für eine spätere Einreichung im Apple App Store. Es wurde noch kein nativer Wrapper und kein Xcode-Projekt gebaut.
+Stand: 2026-12-29. Die App ist als Capacitor-Projekt fertig vorbereitet (`sharecycle-pwa/ios`). Diese Datei führt durch alles, was noch nötig ist. Sie ersetzt die Checkliste vom 2026-07-09, die noch von „nur Doku“ und „kein Server“ ausging.
 
-**Scope-Entscheidung (2026-07-09):** Michael hat sich bewusst für "nur Doku & Checkliste" entschieden, gegen "Capacitor-Wrapper jetzt aufsetzen" und gegen "beides". Kein Code-Wrapper wurde also nicht vergessen, sondern ist der aktuelle Stand nach expliziter Wahl. Ebenso bewusst geklärt: Apple Developer Account existiert **noch nicht** (nicht "existiert bereits", nicht "unklar").
+## 1. Was nur Michael tun kann
 
----
+- [ ] **Apple Developer Program** abschließen: developer.apple.com/programs, 99 USD pro Jahr, Apple-Account mit Zwei-Faktor-Anmeldung. Als Einzelperson steht der eigene Name im Store.
+- [ ] **Platzhalter ausfüllen** in `sharecycle-pwa/public/`: `datenschutz.html`, `privacy.html`, `hilfe.html`, `support.html` (`[DATUM]`, `[NAME UND ANSCHRIFT]`, `[KONTAKT-E-MAIL]`). `npm run release:check` zeigt, was noch fehlt. Die Texte sind Entwürfe und keine Rechtsberatung; es geht um Gesundheitsdaten, also am besten kurz prüfen lassen.
+- [ ] **Branch in `main` übernehmen**, damit die vier Seiten online sind. Apple prüft die Adressen.
+- [ ] **Bundle-ID bestätigen**: eingetragen ist `eu.kuehbandner.sharecycle`. Nach dem ersten Hochladen ist sie nicht mehr änderbar. Ändern: `capacitor.config.json`, in Xcode unter „Signing & Capabilities“ und zweimal in `.github/workflows/ios.yml`.
+- [ ] **Auf einem echten iPhone testen** (Abschnitt 3).
 
-## 1. Checkliste — Was fehlt noch
+## 2. Bauen und hochladen
 
-- [ ] **Apple Developer Account** — noch NICHT vorhanden. Anmeldung unter developer.apple.com/register, 99 USD/Jahr (Einzelperson oder Organisation), Auto-Renewal. Voraussetzung: Apple-ID mit aktivierter Zwei-Faktor-Authentifizierung.
-- [ ] **Rechtsform der Anmeldung klären** — Einzelperson ("Individual") reicht i. d. R.; bei Firma zusätzlich D-U-N-S-Nummer nötig (Vorlauf mehrere Wochen).
-- [ ] **Bundle-ID** — TBD, z. B. `app.sharecycle.ios` oder `com.<domain>.sharecycle` (reverse-DNS, muss zur Domain/Marke passen, später nicht mehr änderbar).
-- [ ] **App Store Connect App-Eintrag** — TBD, nach Freigabe des Developer Accounts anzulegen.
-- [ ] **Nativer Wrapper (Capacitor)** — TBD, noch nicht umgesetzt. Reine PWA/Webview wird von Apple mit hoher Wahrscheinlichkeit wegen Guideline 4.2 abgelehnt (siehe unten).
-- [ ] **Mac + Xcode** — für den iOS-Build zwingend erforderlich (Xcode 26, macOS). Falls kein Mac vorhanden: Cloud-Build-Dienste (z. B. Ionic Appflow, Capawesome Cloud) als Alternative prüfen.
-- [ ] **Screenshots** — TBD, müssen nach Wrapper-Fertigstellung erstellt werden (Pflichtgrößen siehe Abschnitt 2).
-- [ ] **App-Icon** — 1024×1024 px, PNG, kein Alpha-Kanal (aktuell nur PWA-Icons vorhanden, ggf. weiterverwendbar).
-- [ ] **Privacy Policy URL** — Text liegt als Entwurf in Abschnitt 4 vor, muss noch auf einer öffentlich erreichbaren URL gehostet werden (z. B. als Route auf sharecycleapp.netlify.app).
-- [ ] **PrivacyInfo.xcprivacy** — Privacy-Manifest-Datei, seit Mai 2024 Pflicht für jeden Build, sonst automatische Ablehnung. Muss im Xcode-Projekt ergänzt werden (Teil des Capacitor/Xcode-Setups, nicht der Webapp).
-- [ ] **App Privacy Nutrition Label** — in App Store Connect auszufüllen (Fragebogen zu gesammelten Daten). Für ShareCycle voraussichtlich einfach zu beantworten, da keine Datenerhebung stattfindet (siehe Abschnitt 2).
-- [ ] **Support-URL / Marketing-URL** — TBD, mind. Support-URL ist Pflichtfeld.
-- [ ] **App-Store-Metadaten final** — Entwurf liegt vor (Abschnitt 3), muss vor Einreichung final abgestimmt und ggf. übersetzt werden.
-- [ ] **Testgeräte / TestFlight-Runde** — vor Store-Einreichung empfehlenswert, insbesondere Offline-Verhalten prüfen (siehe Guideline 4.2).
-- [ ] **Xcode-Version prüfen** — Apple verlangt seit 28. April 2026 Builds mit iOS/iPadOS 26 SDK oder neuer; ältere Xcode-Versionen werden nicht mehr akzeptiert.
+Voraussetzung: Mac mit Xcode 26 oder neuer (Pflicht von Apple seit 28.04.2026) und Node 22 oder neuer.
 
----
+```bash
+cd sharecycle-pwa
+npm install
+npm run ios        # baut die App, gleicht das Projekt ab und öffnet Xcode
+```
 
-## 2. Recherche-Zusammenfassung
+1. In Xcode links „App“ wählen, dann „Signing & Capabilities“, dort dein Team auswählen.
+2. Oben dein iPhone auswählen, ▶ drücken und Abschnitt 3 durchgehen.
+3. In App Store Connect: „Apps“ → „+“ → „Neue App“, Plattform iOS, Primärsprache Englisch (USA), Bundle-ID wie oben, SKU `sharecycle-ios`.
+4. In Xcode als Ziel „Any iOS Device“ wählen, „Product“ → „Archive“, dann „Distribute App“ → „App Store Connect“.
+5. In App Store Connect den Build erst über TestFlight installieren, danach der Version 1.0.0 zuordnen und einreichen.
 
-### Apple Developer Program — Anmeldung, Kosten, Dauer
-- Kosten: 99 USD/Jahr für Einzelpersonen und Organisationen (Apple Developer Enterprise Program: 299 USD/Jahr, nur für interne Firmenverteilung — für ShareCycle nicht relevant).
-- Voraussetzung: Apple-ID mit 2FA.
-- Anmeldung über developer.apple.com/register bzw. die Apple-Developer-App; jährliche automatische Verlängerung.
-- Freigabe/Verifizierung der Mitgliedschaft kann je nach Fall (Einzelperson vs. Organisation mit D-U-N-S-Nummer) von wenigen Tagen bis mehrere Wochen dauern.
-- App-Review-Dauer nach Einreichung: im Schnitt 24–72 Stunden, Grenzfälle (z. B. sensible Datenkategorien, Health-Themen) bis zu 7–10 Tage.
+Nach jeder Änderung am Web-Code `npm run ios:sync` ausführen, sonst enthält die App den alten Stand. Vor jedem weiteren Upload die Build-Nummer in Xcode erhöhen.
 
-### App Store Connect Setup — grober Ablauf
-1. Apple Developer Program Mitgliedschaft aktiv.
-2. Bundle-ID im Developer Portal registrieren.
-3. In App Store Connect unter "Meine Apps" → "+" → "Neue App": Plattform (iOS), Name, Primärsprache, Bundle-ID, SKU festlegen.
-4. Metadaten (Beschreibung, Keywords, Screenshots, Privacy Policy URL, Support URL) hinterlegen.
-5. App Privacy Nutrition Label ausfüllen (Pflicht für jede Einreichung, auch Updates).
-6. Build aus Xcode hochladen (Archive → Upload); Build muss mit aktuellem SDK erstellt sein und ein PrivacyInfo.xcprivacy-Manifest enthalten.
-7. Build der Version zuordnen, "Submit for Review".
+## 3. Test auf dem iPhone
 
-### Screenshot-Pflichtgrößen (Stand 2026)
-- **iPhone:** Referenzgröße ist das 6.9″-Format (iPhone 17/16 Pro Max) mit **1320 × 2868 px**, Hochformat. Wird dieses Set geliefert, skaliert Apple automatisch für kleinere/ältere Geräte herunter — separate Screenshots für jede Displaygröße sind nicht mehr zwingend nötig. Fallback-Referenz ist das 6.7″-Format mit 1290 × 2796 px, falls kein 6.9″-Set vorhanden ist.
-- **iPad:** Falls die App iPad unterstützt (React-Webapp läuft grundsätzlich responsive), ist mind. ein iPad-Screenshot Pflicht. Referenzgröße 13″ iPad Pro (M4): **2064 × 2752 px**; 12.9″ iPad Pro (2048 × 2732 px) wird ebenfalls akzeptiert. Ohne iPad-Screenshot blockiert App Store Connect die Einreichung, sobald iPad als unterstütztes Gerät markiert ist — Alternative: iPad-Unterstützung explizit deaktivieren, dann entfällt die Pflicht.
-- Format: PNG oder JPEG, RGB-Farbraum, kein Alpha-Kanal/keine Transparenz.
-- Menge: 1–10 Screenshots pro Gerätegröße.
-- Empfehlung für ShareCycle: primär 6.9″-iPhone-Set liefern (deckt die meisten Fälle ab), iPad-Unterstützung im ersten Release ggf. bewusst ausschließen, um zusätzlichen Screenshot-Aufwand zu sparen.
+- [ ] Ersteinrichtung, Name mit Tastatur eingeben, Datum wählen
+- [ ] Tag gedrückt halten: kurzes Vibrieren, Periode und PMS eintragen und wieder entfernen
+- [ ] Teilen: das Teilen-Menü öffnet sich, der Link öffnet auf einem zweiten Gerät den Kalender, eine Änderung kommt dort an, „Teilen beenden“ wirkt
+- [ ] Erinnerungen einschalten, Erlaubnis erscheint. Danach auch einmal ablehnen: Hinweis erscheint
+- [ ] „Apple Kalender“: Erlaubnis erscheint, Einträge stehen am richtigen Tag
+- [ ] „Google Kalender“, Datenschutz und Hilfe öffnen sich in Safari
+- [ ] Flugmodus, App ganz schließen und neu starten: Kalender ist da
+- [ ] Helles Design: Uhrzeit und Akku oben sind lesbar
+- [ ] Alle Daten löschen
 
-### App Privacy Nutrition Label
-- Pflichtangabe für jede neue App und jedes Update in App Store Connect (Fragebogen zu Datenarten, Verknüpfung mit Nutzeridentität, Tracking).
-- Da ShareCycle keine Daten sammelt, überträgt oder an Dritte weitergibt (alles bleibt in localStorage auf dem Gerät), lässt sich das Label voraussichtlich mit "Es werden keine Daten erfasst" beantworten — das ist der bestmögliche/einfachste Fall.
-- Zusätzlich seit Mai 2024 Pflicht: `PrivacyInfo.xcprivacy`-Manifest im App-Bundle, das u. a. genutzte "Required Reason APIs" deklariert. Wird im Xcode-Projekt (Capacitor-Wrapper) ergänzt, nicht in der React-Codebase.
-- Privacy Policy URL ist unabhängig vom Label ein separates Pflichtfeld in App Store Connect.
+## 4. Texte für App Store Connect
 
-### Guideline 4.2 (Minimum Functionality) — Risiko für ShareCycle
-- Kernaussage: Die App muss über eine reine "verpackte Website" hinausgehen ("elevate it beyond a repackaged website"); reine URL-Wrapper ohne native Elemente werden mit hoher Wahrscheinlichkeit abgelehnt.
-- Typischer Rejection-Text: "the experience your app provides is not sufficiently different from a web browsing experience, as it would be if displayed in Safari."
-- Konkrete Prüfpunkte der Reviewer:
-  - Verhalten im Flugmodus/Airplane Mode: zeigt die App einen weißen Bildschirm oder Browserfehler, ist das ein klares Ablehnungssignal.
-  - Fehlende native Navigation (z. B. Tab-Bar, native Übergänge).
-  - Keine Nutzung gerätespezifischer Fähigkeiten.
-- **Für ShareCycle günstig:** Die App ist bereits offline-first (localStorage, kein Backend), das PWA-Grundgerüst mit Service Worker sollte auch offline funktionieren — das ist ein Pluspunkt gegenüber typischen Webview-Wrappern.
-- **Mitigation für die Einreichung:**
-  - Klar sichtbare native Elemente ergänzen (z. B. native Share-Sheet-Integration statt reinem Web-Share, native Tab-/Navigationsleiste im Wrapper, Statusbar-Anpassung, Safe-Area-Handling).
-  - Optional native Zusatzfunktionen: lokale Push-/Erinnerungs-Notifications (z. B. "Periode steht bevor"), Home-Screen-Widget, Haptic Feedback.
-  - Offline-Verhalten vor Einreichung explizit im Flugmodus testen.
-  - App-Beschreibung und UI sollten den Mehrwert gegenüber der Website betonen (z. B. Offline-Nutzung, Benachrichtigungen, geräteinterne Speicherung).
+Kategorie: Gesundheit und Fitness, zweite Kategorie Lifestyle. Preis: kostenlos.
 
-### Empfohlener nativer Wrapper — Capacitor
-- Capacitor (Ionic) kapselt die bestehende Vite/React-Produktion (`dist/`) in eine native WebView und stellt eine TypeScript-API für native Features bereit (Notifications, Share, Haptics etc.).
-- Grober Ablauf: bestehendes React-Projekt bleibt unverändert bestehen; Capacitor wird als zusätzliche Schicht hinzugefügt (`@capacitor/core`, `@capacitor/cli`, `@capacitor/ios`), `npx cap init`, `npm run build`, `npx cap add ios`, `npx cap sync`, danach Öffnen/Bauen in Xcode.
-- Voraussetzungen für den iOS-Build: macOS, Xcode 26.0+ (Pflicht seit den 2026er SDK-Anforderungen), Apple Developer Program Mitgliedschaft für Code-Signing.
-- Ohne eigenen Mac: Cloud-Build-Dienste wie Ionic Appflow oder Capawesome Cloud können iOS-Builds von Windows/Linux aus signieren und bereitstellen.
-- Vorteil: bestehende Webapp-Codebasis (`src/ShareCycle.jsx`) bleibt Single Source of Truth; der Wrapper ist ein separates, dünnes Projekt obendrauf.
+### Englisch (Primärsprache)
 
-### Health-/Zyklus-App-Besonderheiten (Guideline 5.1.x)
-- Guideline 5.1 verlangt für Apps mit Gesundheitsbezug grundsätzlich eine Privacy Policy und explizite Nutzerzustimmung zur Datenerhebung.
-- Falls perspektivisch Apple HealthKit angebunden würde: Daten aus HealthKit dürfen nicht für Werbung oder Data-Mining verwendet werden, keine Speicherung von Gesundheitsdaten in iCloud, App muss bei jeder Datenanfrage den Verwendungszweck klar erklären.
-- **Für ShareCycle aktuell nicht relevant**, da keine HealthKit-Integration geplant ist und keine Datenübertragung stattfindet — das vereinfacht die Einreichung erheblich. Sollte HealthKit später ergänzt werden, gelten die oben genannten strengeren Auflagen zusätzlich.
-- Dennoch: Da es sich um eine Zyklus-Tracking-App handelt, ist bei der Store-Beschreibung und beim Privacy-Label besondere Sorgfalt angebracht (sensible Datenkategorie), auch wenn keine Daten das Gerät verlassen. Klare, verifizierbare Aussagen zur On-Device-Speicherung wirken sich positiv auf Vertrauen und Review aus.
-
----
-
-## 3. Entwurf App-Store-Metadaten
-
-### Titel
-- DE: **ShareCycle — Zyklus & Partner**
-- EN: **ShareCycle — Cycle & Partner**
-
-(App-Store-Titel max. 30 Zeichen — bei Bedarf kürzen, z. B. "ShareCycle" allein, 10 Zeichen, plus Untertitel für den Zusatz.)
-
-### Untertitel (Subtitle, max. 30 Zeichen)
-- DE: Zyklus teilen, PMS verstehen
-- EN: Share cycles, understand PMS
-
-### Beschreibung
-
-**DE:**
-
-ShareCycle ist eine Zyklus-Tracking-App, die konsequent auf Privatsphäre setzt: alle Daten bleiben ausschließlich auf deinem Gerät gespeichert — kein Konto, kein Server, kein Tracking.
-
-Das Besondere an ShareCycle: Du kannst deine Zyklusdaten gezielt mit deinem Partner oder deiner Partnerin teilen — per einfachem Link, und du wählst frei, welche Phasen sichtbar sind (Periode, Follikelphase, Eisprung, Lutealphase, PMS). Optional zeigt der Link deinem Partner kurze, warme Erklärtexte dazu, wie er in der jeweiligen Phase am besten unterstützen kann. So entsteht echtes Verständnis für die PMS-Phase, ohne dass du deine kompletten Gesundheitsdaten preisgeben musst. Weniger Missverständnisse, mehr Rücksichtnahme — gemeinsam durch den Zyklus.
-
-Funktionen:
-- Zyklus-, Perioden- und Eisprung-Vorhersage
-- Übersicht über die aktuelle Zyklusphase (Periode, Follikelphase, Eisprung, Lutealphase, PMS)
-- Teilen per Link mit frei wählbaren Phasen plus optionalen partnerfreundlichen Erklärtexten
-- Helles und dunkles Farbschema
-- Vollständig offline nutzbar, keine Registrierung nötig
-- Keine Werbung, kein Datenverkauf, kein Tracking
-
-ShareCycle richtet sich an alle, die ihren Zyklus im Blick behalten und ihre Partnerschaft durch besseres gegenseitiges Verständnis stärken möchten.
-
-**EN:**
-
-ShareCycle is a menstrual cycle tracker built around one principle: your data never leaves your device. No account, no server, no tracking.
-
-What sets ShareCycle apart: you choose exactly which phases to share with your partner through a simple link — period, follicular, ovulation, luteal, PMS, individually. An optional setting adds short, warm explanation texts so your partner knows how to support you in each phase. This helps your partner understand your PMS phase without you having to expose your entire health history. Less friction, more empathy — navigating the cycle together.
-
-Features:
-- Cycle, period and ovulation predictions
-- Clear view of the current cycle phase (period, follicular, ovulation, luteal, PMS)
-- Share via link with individually selectable phases plus optional partner-friendly explanation texts
-- Light and dark theme
-- Fully usable offline, no sign-up required
-- No ads, no data sales, no tracking
-
-ShareCycle is for anyone who wants to stay on top of their cycle — and build more understanding with their partner along the way.
-
-### Keywords (max. 100 Zeichen, kommagetrennt, ohne Leerzeichen nach Komma spart Platz)
-
-- DE: `zyklus,periode,menstruation,pms,fruchtbarkeit,eisprung,partner,teilen,privatsphäre,tracker`
-- EN: `cycle,period,menstrual,pms,fertility,ovulation,partner,share,privacy,tracker`
-
-(Vor finaler Einreichung Zeichenlimit prüfen und ggf. gezielt auf Suchvolumen optimieren.)
-
-### Kategorie
-- Primär: Gesundheit & Fitness (Health & Fitness)
-- Sekundär (optional): Lifestyle
-
-### Altersfreigabe
-- Voraussichtlich 12+ oder 17+ wegen medizinischer/gesundheitsbezogener Inhalte — im Age-Rating-Fragebogen von App Store Connect final bestimmen.
-
----
-
-## 4. Entwurf Privacy Policy
-
-*(Für Hosting unter z. B. sharecycleapp.netlify.app/privacy — Platzhalter [DATUM] und [KONTAKT-E-MAIL] vor Veröffentlichung ausfüllen.)*
-
-**Datenschutzerklärung — ShareCycle**
-
-Stand: [DATUM]
-
-ShareCycle ("die App") ist eine Anwendung zur Zyklus-Verfolgung, die konsequent auf den Schutz deiner Privatsphäre ausgelegt ist.
-
-**1. Keine Datenerhebung durch uns**
-ShareCycle verfügt über keinen Server und kein Backend. Wir — die Entwickler der App — erheben, speichern, verarbeiten oder übertragen keinerlei Nutzerdaten. Es gibt kein Nutzerkonto, keine Registrierung und keine Analyse- oder Tracking-Dienste innerhalb der App.
-
-**2. Lokale Speicherung auf deinem Gerät**
-Alle von dir eingegebenen Daten (z. B. Name/Kürzel, Datum der letzten Periode, Zykluslänge, Periodendauer, Theme-Einstellung) werden ausschließlich lokal im Speicher deines Geräts (localStorage) abgelegt. Diese Daten verlassen dein Gerät zu keinem Zeitpunkt automatisch und werden nicht an uns oder Dritte übermittelt.
-
-**3. Teilen-Funktion**
-ShareCycle bietet eine optionale Funktion, mit der du ausgewählte Zyklusdaten über einen von dir selbst erzeugten Link mit einer Person deiner Wahl teilen kannst. Dabei gilt:
-- Das Teilen erfolgt ausschließlich durch deine aktive, bewusste Handlung (Erzeugen und Versenden des Links).
-- Die geteilten Daten werden direkt in den Link selbst codiert (Hash-Fragment der URL) — es gibt keinen Server, über den diese Daten laufen oder gespeichert werden.
-- Du entscheidest selbst, welche Zyklusphasen (Periode, Follikelphase, Eisprung, Lutealphase, PMS) geteilt werden, und ob zusätzlich partnerfreundliche Erklärtexte angezeigt werden.
-- Sobald du einen Link teilst, trägst du die Verantwortung dafür, über welchen Kanal (z. B. Messenger) dieser Link übermittelt wird; dieser Kanal unterliegt der jeweils eigenen Datenschutzerklärung des genutzten Dienstes.
-
-**4. Keine Weitergabe an Dritte**
-Da wir keine Daten erheben, findet auch keine Weitergabe an Dritte, Werbenetzwerke oder Analysedienste statt. Es sind keine Software Development Kits (SDKs) von Drittanbietern zu Tracking- oder Werbezwecken integriert.
-
-**5. Löschung deiner Daten**
-Da alle Daten ausschließlich lokal gespeichert werden, kannst du sie jederzeit selbst löschen — entweder über die entsprechende Funktion in der App oder durch Löschen der Browser-/App-Daten deines Geräts. Nach einer Deinstallation der App bzw. dem Löschen der Website-Daten sind sämtliche Informationen unwiderruflich entfernt.
-
-**6. Keine Übertragung an Apple/App Store über die App hinaus**
-Über die üblichen, von Apple selbst bereitgestellten Systemdienste hinaus (z. B. anonymisierte technische Absturzberichte, sofern vom Nutzer im Betriebssystem aktiviert) erhebt die App selbst keine Diagnosedaten.
-
-**7. Kontakt**
-Bei Fragen zu dieser Datenschutzerklärung erreichst du uns unter: [KONTAKT-E-MAIL]
-
-**8. Änderungen**
-Diese Datenschutzerklärung kann bei Weiterentwicklung der App aktualisiert werden. Die jeweils aktuelle Version ist unter dieser URL abrufbar.
-
----
-
-## 5. Zeitschätzung und nächste Schritte
-
-Grobe Einschätzung, keine verbindliche Projektplanung:
-
-| Schritt | Aufwand | Abhängigkeit |
+| Feld | Text | Zeichen |
 |---|---|---|
-| 1. Apple Developer Account anlegen | 1–3 Tage Wartezeit nach Anmeldung (bei Einzelperson meist schnell, bei Organisation mit D-U-N-S-Nummer mehrere Wochen) | Apple-ID mit 2FA |
-| 2. Bundle-ID festlegen, Developer-Portal-Setup | < 1 Tag | Account aktiv |
-| 3. Capacitor-Wrapper aufsetzen (iOS-Projekt, Icons, Splash Screen, Safe Areas) | 2–5 Tage | Mac + Xcode vorhanden |
-| 4. Native Mitigation für Guideline 4.2 (native Navigation/Share, ggf. lokale Notifications) | 3–7 Tage | Wrapper steht |
-| 5. Offline-Test (Flugmodus), interne QA | 1–2 Tage | Wrapper funktionsfähig |
-| 6. App Store Connect: App-Eintrag, Metadaten, Privacy Label, Screenshots erstellen | 2–4 Tage | Account + fertige App |
-| 7. Privacy Policy hosten (Route/Seite live schalten) | < 1 Tag | Text steht (Abschnitt 4) |
-| 8. TestFlight-Runde (optional, empfohlen) | 3–7 Tage | Build hochgeladen |
-| 9. Einreichung zur Review | 24 Std. – 10 Tage (Apple-seitig) | alles oben abgeschlossen |
+| Name | ShareCycle: Cycle & Partner | 27/30 |
+| Untertitel | Share cycles, understand PMS | 28/30 |
+| Werbetext | New as an iPhone app: with discreet reminders and entries in your Apple Calendar. | 81/170 |
+| Keywords | `period,tracker,menstrual,ovulation,calendar,fertile,couple,private,reminder,luteal,relationship,log` | 99/100 |
+| Support-URL | https://sharecycleapp.netlify.app/support.html | |
+| Datenschutz-URL | https://sharecycleapp.netlify.app/privacy.html | |
 
-**Empfohlene Reihenfolge:**
-1. Apple Developer Account anmelden (kann parallel zu allem anderen laufen, da die Wartezeit der limitierende Faktor sein kann).
-2. Privacy Policy Text finalisieren und live hosten.
-3. Capacitor-Wrapper lokal aufsetzen, Build auf einem Testgerät/Simulator prüfen.
-4. Offline-Verhalten und native Mitigation für Guideline 4.2 umsetzen.
-5. Bundle-ID reservieren, App Store Connect App-Eintrag anlegen.
-6. Screenshots (6.9″ iPhone-Set, ggf. iPad ausschließen) erstellen.
-7. Metadaten final abstimmen (Abschnitt 3 als Ausgangsbasis) und eintragen.
-8. TestFlight-Test, dann Einreichung.
+Beschreibung (1128/4000):
 
-Gesamteinschätzung bis zur ersten Einreichung: **ca. 2–4 Wochen**, abhängig vor allem von der Freigabedauer des Developer Accounts und dem Umfang der nativen Mitigation für Guideline 4.2.
+```text
+ShareCycle is your private cycle calendar. And if you like, your partner sees exactly what you want to show.
+
+YOUR CALENDAR
+• Period, follicular phase, ovulation, luteal phase and PMS at a glance
+• Press and hold a day, log the start, done
+• Logged days are solid, estimated days are striped
+• Past months stay exactly as they were
+
+SHARE IT YOUR WAY
+• You choose which phases are displayed
+• Your partner needs no app, the link opens in the browser
+• Optional short tips on what helps in each phase
+• Changes arrive automatically, and you can stop sharing at any time
+
+PRIVATE
+• No account, no ads, no tracking
+• Your data stays on your device
+• With automatic updates, what you share is end-to-end encrypted. Only someone with the link can read it
+• Reminders show only a neutral note on the lock screen
+
+ALSO
+• Add predicted days to your Apple Calendar
+• Light and dark theme, English and German
+• The calendar works without internet
+
+All predictions are estimates. ShareCycle is not a medical device, is not suitable for contraception and does not replace medical advice. Talk to your doctor before making medical decisions.
+```
+
+### Deutsch
+
+| Feld | Text | Zeichen |
+|---|---|---|
+| Name | ShareCycle: Zyklus & Partner | 28/30 |
+| Untertitel | Zyklus teilen, PMS verstehen | 28/30 |
+| Werbetext | Neu als iPhone-App: mit diskreten Erinnerungen und Eintrag in deinen Apple Kalender. | 84/170 |
+| Keywords | `periode,menstruation,eisprung,kalender,tracker,fruchtbar,tage,paar,privat,erinnerung,beziehung,phase` | 100/100 |
+| Support-URL | https://sharecycleapp.netlify.app/hilfe.html | |
+| Datenschutz-URL | https://sharecycleapp.netlify.app/datenschutz.html | |
+
+Beschreibung (1317/4000):
+
+```text
+ShareCycle ist dein privater Zykluskalender. Und wenn du möchtest, sieht dein Partner oder deine Partnerin genau das, was du zeigen willst.
+
+DEIN KALENDER
+• Periode, Follikelphase, Eisprung, Lutealphase und PMS auf einen Blick
+• Einen Tag gedrückt halten, Beginn eintragen, fertig
+• Eingetragene Tage sind ausgefüllt, geschätzte gestreift
+• Vergangene Monate bleiben, wie sie waren
+
+TEILEN, WIE DU ES WILLST
+• Du wählst, welche Phasen angezeigt werden
+• Dein Partner braucht keine App, der Link öffnet sich im Browser
+• Auf Wunsch mit kurzen Hinweisen, was in welcher Phase guttut
+• Änderungen kommen automatisch an, und du kannst das Teilen jederzeit beenden
+
+PRIVAT
+• Kein Konto, keine Werbung, kein Tracking
+• Deine Daten liegen auf deinem Gerät
+• Beim automatischen Aktualisieren ist das Geteilte Ende-zu-Ende-verschlüsselt. Lesen kann es nur, wer den Link hat
+• Erinnerungen zeigen auf dem Sperrbildschirm nur einen neutralen Hinweis
+
+AUSSERDEM
+• Voraussichtliche Tage in den Apple Kalender eintragen
+• Helles und dunkles Design, Deutsch und Englisch
+• Der Kalender funktioniert auch ohne Internet
+
+Alle Vorhersagen sind Schätzungen. ShareCycle ist kein Medizinprodukt, eignet sich nicht zur Verhütung und ersetzt keinen ärztlichen Rat. Sprich vor medizinischen Entscheidungen mit deiner Ärztin oder deinem Arzt.
+```
+
+### Screenshots
+
+Fertig in `appstore/screenshots/en` und `/de`, je fünf Bilder in 1320 × 2868 (6,9 Zoll). Apple verkleinert sie für andere iPhones. iPad-Bilder entfallen, weil die App nur für iPhone eingetragen ist. Die Bilder sind im Browser aus dem echten App-Code erzeugt.
+
+Ab April 2027 verlangt Apple zusätzlich Bilder für das iPhone Duo, wenn mit dem iOS-27.1-SDK oder neuer gebaut wird.
+
+## 5. Antworten auf Apples Fragen
+
+| Frage | Antwort | Begründung |
+|---|---|---|
+| App-Datenschutz | „Daten werden nicht erfasst“ | Apple meint mit „erfassen“, dass Daten in lesbarer Form gespeichert werden. Der Server hat nur verschlüsselte Inhalte ohne Schlüssel. Der tägliche Prüfwert der IP-Adresse dient nur dem Schutz vor Missbrauch. Das ist unsere Einschätzung, die Verantwortung für die Angabe liegt bei Michael. |
+| Verschlüsselung | nur Verschlüsselung des Betriebssystems | HTTPS und Web Crypto (AES-GCM) von iOS. In der Info.plist steht deshalb `ITSAppUsesNonExemptEncryption = NO`, die Frage erscheint nicht. |
+| Altersfreigabe | „Health or Wellness Topics“: ja. „Medical or Treatment Information“: nein. Alles andere: nein | Die Stufe berechnet Apple. |
+| Reguliertes Medizinprodukt | nein | Keine Diagnose, keine Verhütung. Steht so in App, Hilfe und Beschreibung. |
+| Händlerstatus (EU, DSA) | selbst einschätzen | Pflichtangabe. Ein kostenloses Hobbyprojekt ist laut Apple eher „kein Händler“. Als Händler werden Adresse, Telefon und E-Mail im Store veröffentlicht. |
+| Inhalte Dritter, Werbung | nein | |
+
+### Hinweis für die Prüfer (Feld „Review Notes“)
+
+```text
+No account or login is needed. On first launch, tap "Start", pick a recent date and tap "Save".
+
+Native features:
+- Press and hold a day in the calendar to log a period or PMS start (haptic feedback).
+- Settings > Reminders: local notifications. The text is deliberately neutral, for privacy on the lock screen.
+- Share > Apple Calendar: adds predicted days with write-only calendar access.
+- Share > Share link: system share sheet. The partner opens the link in a browser and needs no app.
+
+The calendar works fully offline. All data stays on the device. Only if the user shares a link with "Update automatically" on is the shared calendar uploaded, end-to-end encrypted. We hold no key and cannot read it.
+
+Predictions are calendar-based estimates. The app states that they are not suitable for contraception or diagnosis. Method and sources: Settings > Help & sources.
+```
+
+## 6. Risiken bei der Prüfung
+
+- **Richtlinie 4.2 (nur eine verpackte Website):** Dagegen stehen Teilen-Menü, Erinnerungen, Kalendereintrag, Vibration, Betrieb ohne Internet und lokale Speicherung. Bei einer Ablehnung wäre ein Widget der nächste sinnvolle Schritt.
+- **Richtlinie 1.4.1 (medizinische Angaben):** Rechenweg, Quellen und der Rat zum Arztgespräch stehen in der App und auf der Hilfeseite.
+- **Der Partner-Link öffnet sich immer im Browser**, auch wenn die App installiert ist. Das direkte Öffnen in der App braucht die Team-ID aus dem Developer-Konto und ist für später vorgemerkt.
+
+## 7. Technik
+
+| Datei | Aufgabe |
+|---|---|
+| `capacitor.config.json` | App-ID und Name |
+| `src/native.ios.js` / `src/native.web.js` | gleiche Funktionen, einmal für iPhone, einmal für Web. `vite.config.js` wählt über `#native` aus |
+| `ios/App/App/CalendarPlugin.swift` | Kalendereintrag |
+| `ios/App/App/PrivacyInfo.xcprivacy` | Datenschutzmanifest |
+| `.github/workflows/ios.yml` | baut die App bei jeder Änderung auf einem GitHub-Mac und startet sie im Simulator |
+
+Capacitor 8 statt 9, weil Version 9 Xcode 27 und Node 24 verlangt.
