@@ -88,8 +88,10 @@ const nextOvu=(ref,starts,cl)=>{
   const o=addD(a.s,a.len-14);if(dif(o,ref)>=0)return o;
   const b=segOf(addD(a.s,a.len),starts,cl);return b?addD(b.s,b.len-14):null;
 };
-const encShare=(d,sp,sxt)=>btoa(unescape(encodeURIComponent(JSON.stringify({...d,sp,sxt}))));
-const decShare=h=>{try{return JSON.parse(decodeURIComponent(escape(atob(h))));}catch{return null;}};
+// base64url without padding: messengers re-encode or cut off "+", "/" and "=" in links.
+// decShare still accepts the older plain-base64 links, percent-encoded or not.
+const encShare=(d,sp,sxt)=>btoa(unescape(encodeURIComponent(JSON.stringify({...d,sp,sxt})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const decShare=h=>{try{const b=decodeURIComponent(h).replace(/ /g,"+").replace(/-/g,"+").replace(/_/g,"/").replace(/[^A-Za-z0-9+/]/g,"");return JSON.parse(decodeURIComponent(escape(atob(b))));}catch{return null;}};
 const loadLS=()=>{try{const r=localStorage.getItem(SK);return r?JSON.parse(r):null;}catch{return null;}};
 const saveLS=s=>{try{localStorage.setItem(SK,JSON.stringify(s));}catch{}};
 // Partner view: the last opened share payload plus that viewer's own appearance prefs.
@@ -216,6 +218,14 @@ export default function ShareCycle(){
     else setSSetup(true);
   },[]);
 
+  // A new share link opened while the app is already loaded only changes the hash — reload,
+  // otherwise the previous link's data would stay on screen.
+  useEffect(()=>{
+    const onHash=()=>{if(window.location.hash.startsWith("#p="))window.location.reload();};
+    window.addEventListener("hashchange",onHash);
+    return()=>window.removeEventListener("hashchange",onHash);
+  },[]);
+
   const lp=ps.length?ps[ps.length-1]:"";
   const lps=pss.length?pss[pss.length-1]:"";
   useEffect(()=>{if(lp)saveLS({nm,lp,ps,cl,pl,dk,lps,pss,lg});},[nm,lp,ps,cl,pl,dk,lps,pss,lg]);
@@ -239,8 +249,14 @@ export default function ShareCycle(){
 
   const T=dk?DK:LK;
   const L=lg,S=STR[L];
-  const today=useMemo(()=>toD(new Date()),[]);
-  const ad=pv?{nm:pv.nm||"",lp:pv.lp,ps:pv.ps&&pv.ps.length?pv.ps:[pv.lp],cl:pv.cl||28,pl:pv.pl||5,pss:[],sp:pv.sp||{period:true,follicular:true,ovulation:true,luteal:true,pms:true},sxt:pv.sxt!==false}:{nm,lp,ps,cl,pl,pss,sp:{period:true,follicular:true,ovulation:true,luteal:true,pms:true},sxt:true};
+  // iOS keeps a home-screen app suspended for days: move "today" on when it is resumed.
+  const[today,setToday]=useState(()=>toD(new Date()));
+  useEffect(()=>{
+    const onShow=()=>{if(document.visibilityState==="visible")setToday(o=>dif(new Date(),o)===0?o:toD(new Date()));};
+    document.addEventListener("visibilitychange",onShow);
+    return()=>document.removeEventListener("visibilitychange",onShow);
+  },[]);
+  const ad=pv?{nm:pv.nm||"",lp:pv.lp,ps:pv.ps&&pv.ps.length?pv.ps:[pv.lp],cl:pv.cl||28,pl:pv.pl||5,pss:pv.pss||[],sp:pv.sp||{period:true,follicular:true,ovulation:true,luteal:true,pms:true},sxt:pv.sxt!==false}:{nm,lp,ps,cl,pl,pss,sp:{period:true,follicular:true,ovulation:true,luteal:true,pms:true},sxt:true};
   const as=ad.lp?parse(ad.lp):null;
   const starts=ad.ps.filter(Boolean).map(parse);
   const pmsStarts=ad.pss.filter(Boolean).map(parse);
@@ -296,8 +312,8 @@ export default function ShareCycle(){
     return()=>{cancelAnimationFrame(raf);clearTimeout(t);};
   },[ad.lp]);
 
-  const slink=useMemo(()=>lp?`${location.origin}${location.pathname}#p=${encShare({nm,lp,ps,cl,pl},sp,sxt)}`:"",
-    [nm,lp,ps,cl,pl,sp,sxt]);
+  const slink=useMemo(()=>lp?`${location.origin}${location.pathname}#p=${encShare({nm,lp,ps,cl,pl,...(sp.pms&&pss.length?{pss}:{})},sp,sxt)}`:"",
+    [nm,lp,ps,cl,pl,pss,sp,sxt]);
 
   // Native share sheet (iOS/Android). Falls back to the clipboard on desktop browsers
   // without navigator.share. Must stay synchronous up to the navigator.share() call,
