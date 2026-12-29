@@ -32,11 +32,20 @@ jobs:
           xcrun simctl boot "$SIM" && xcrun simctl bootstatus "$SIM" > /dev/null
           xcrun simctl install "$SIM" build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl privacy "$SIM" grant calendar eu.kuehbandner.sharecycle
-          xcrun simctl launch --console-pty "$SIM" eu.kuehbandner.sharecycle > ../run.log 2>&1 &
-          for i in $(seq 60); do grep -q "SELFTEST done" ../run.log && break; sleep 2; done
+          # A freshly booted simulator sometimes refuses the first launch, so try up to three times.
+          for try in 1 2 3; do
+            xcrun simctl launch --console-pty "$SIM" eu.kuehbandner.sharecycle > ../run.log 2>&1 &
+            for i in $(seq 45); do grep -q "SELFTEST done" ../run.log && break; kill -0 $! 2>/dev/null || break; sleep 2; done
+            grep -q SELFTEST ../run.log && break
+            echo "::notice title=Launch $try::$(tr -d '\r' < ../run.log | tail -25 | cut -c1-300 | paste -sd '|' -)"
+            sleep 10
+          done
+          CRASH=$(ls -t ~/Library/Logs/DiagnosticReports/App-*.ips 2>/dev/null | head -1)
+          [ -z "$CRASH" ] || echo "::notice title=Crash::$(grep -E '"(type|signal|indicator|symbol|reason)"|asi' "$CRASH" | head -40 | tr -d ' \n' | cut -c1-3500)"
           tr -d '\r' < ../run.log | grep -oE "SELFTEST .*" | sort -u | tee ../result.log
           echo "::notice title=Simulator::$(sed 's/SELFTEST //' ../result.log | paste -sd '|' -)"
           # Messages are limited to 4096 characters, so the picture is sent in numbered parts.
-          xcrun simctl io "$SIM" screenshot ../shot.png && sips -Z 900 -s format jpeg -s formatOptions 35 ../shot.png --out ../shot.jpg > /dev/null
-          base64 -i ../shot.jpg | tr -d '\n' | fold -w 4000 | head -9 | awk '{print "::notice title=Shot" NR "::" $0}'
+          grep -q "SELFTEST done" ../result.log || echo "::notice title=Log::$(tr -d '\r' < ../run.log | tail -25 | cut -c1-250 | paste -sd '|' -)"
+          xcrun simctl io "$SIM" screenshot ../shot.png && sips -Z 800 -s format jpeg -s formatOptions 30 ../shot.png --out ../shot.jpg > /dev/null
+          base64 -i ../shot.jpg | tr -d '\n' | fold -w 4000 | head -6 | awk '{print "::notice title=Shot" NR "::" $0}'
           grep -q "SELFTEST done" ../result.log && ! grep -q FAIL ../result.log
