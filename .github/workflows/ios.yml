@@ -14,8 +14,8 @@ jobs:
       run:
         working-directory: sharecycle-pwa
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm ci
       - run: npm run ios:sync
@@ -34,7 +34,9 @@ jobs:
           xcrun simctl privacy "$SIM" grant calendar eu.kuehbandner.sharecycle
           xcrun simctl launch --console-pty "$SIM" eu.kuehbandner.sharecycle > ../run.log 2>&1 &
           for i in $(seq 60); do grep -q "SELFTEST done" ../run.log && break; sleep 2; done
-          grep -oE "SELFTEST .*" ../run.log | sort -u | tee ../result.log
+          tr -d '\r' < ../run.log | grep -oE "SELFTEST .*" | sort -u | tee ../result.log
           echo "::notice title=Simulator::$(sed 's/SELFTEST //' ../result.log | paste -sd '|' -)"
-          xcrun simctl io "$SIM" screenshot ../shot.png && sips -Z 700 -s format jpeg -s formatOptions 45 ../shot.png --out ../shot.jpg > /dev/null && echo "::notice title=Screenshot::$(base64 -i ../shot.jpg | tr -d '\n')"
+          # Messages are limited to 4096 characters, so the picture is sent in numbered parts.
+          xcrun simctl io "$SIM" screenshot ../shot.png && sips -Z 900 -s format jpeg -s formatOptions 35 ../shot.png --out ../shot.jpg > /dev/null
+          base64 -i ../shot.jpg | tr -d '\n' | fold -w 4000 | head -9 | awk '{print "::notice title=Shot" NR "::" $0}'
           grep -q "SELFTEST done" ../result.log && ! grep -q FAIL ../result.log
