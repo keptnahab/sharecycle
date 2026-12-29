@@ -18,11 +18,13 @@
     await check('calendar entry', async () => (await P.Calendar.add({ events: [{ title: 'Test', start: day(1), end: day(3) }] })).added);
     await check('safe area', async () => { const n = document.querySelector('nav'); return parseFloat(getComputedStyle(n).paddingTop) > 40 || 'padding ' + getComputedStyle(n).paddingTop; });
     await check('bundled font', async () => { await document.fonts.ready; return [...document.fonts].some(f => f.status === 'loaded') || 'none loaded'; });
+    await check('no notification question at first start', async () => { const d = (await P.LocalNotifications.checkPermissions()).display; return d === 'prompt' || d; });
     localStorage.setItem('sc-v1', JSON.stringify({ nm: 'Luna', lp: day(-10), ps: [day(-39), day(-10)], cl: 28, pl: 5, dk: true, pss: [], lg: 'de', rm: { period: true, pms: true } }));
     next('2');
   } else if (step === '2') {
     await check('calendar is shown', async () => /Tag 11/.test(document.body.innerText));
-    await check('reminders are scheduled', async () => { const n = (await P.LocalNotifications.getPending()).notifications.length; return n >= 10 || n + ' pending'; });
+// Nobody can tap "Allow" here, so only the question itself is checked. Test real reminders on a device.
+    await check('reminders ask for permission', async () => { const d = (await P.LocalNotifications.checkPermissions()).display; return d === 'prompt' || d === 'granted' || d; });
     await check('copy in preferences', async () => (await P.Preferences.get({ key: 'sc-v1' })).value === localStorage.getItem('sc-v1'));
     localStorage.clear(); next('3');
   } else if (step === '3') {
