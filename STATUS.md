@@ -1,6 +1,6 @@
 # STATUS.md
 
-Stand: 2026-12-29. Lebendes Statusdokument — hier reicht ein Blick, um in einem neuen Kontextfenster sofort weiterzumachen.
+Stand: 2027-01-02. Lebendes Statusdokument — hier reicht ein Blick, um in einem neuen Kontextfenster sofort weiterzumachen.
 
 ## Projekt
 
@@ -92,6 +92,19 @@ Entscheidung Michael: verschlüsselter Abgleich über den eigenen Strato-Webspac
 - **Domain:** kuehbandner.eu zeigt jetzt auf `/sharecycle/web` (vorher `/amazinglighting`); alles außer `api.php` leitet per 302 auf amazinglighting.design weiter. Zurückstellen: Strato → Domains → kuehbandner.eu → Umleitung Intern → `/amazinglighting`.
 - Subdomain sharecycle.kuehbandner.eu ist angelegt, aber ungenutzt (Strato Basic-SSL gilt nicht für Subdomains) und kann gelöscht werden.
 - **Offen:** Test auf echten iPhones (Icon neu anlegen, Mitteilung). Vor App-Store/öffentlichem Einsatz: Datenschutztexte in APPSTORE.md („kein Server") anpassen und Datenschutzerklärung ergänzen.
+
+## Namens- und Logo-Check (2027-01-02, Recherche, keine Rechtsberatung)
+
+- **US-Marke SHARECYCLE** (Reg. 6241368, Wortmarke, Inhaberin Privatperson) aktiv für Mode-Handel/-Verleih, Klassen 35/45. Andere Branche, aber gleicher Name. Verlängerungsnachweis (Sec. 8) fällig bis 05.01.2027, Nachfrist bis 05.07.2027; danach Status erneut prüfen: https://tsdr.uspto.gov/statusview/sn88757254
+- **DE/EU/CH-Register: nicht geprüft** (TMview sperrt automatische Abfragen). Offen, von Hand: „sharecycle", „share cycle" in Klassen 9, 42, 44, 45.
+- **Name:** für Zyklus-Teilen beschreibend, daher als Wortmarke schwach; Suchtreffer werden von Bikesharing dominiert. Im App Store kein Zyklus-Tracker dieses Namens gefunden, aber „SWAP! by ShareCycle" (Tausch-App, seit 02/2026).
+- **Freecycle:** sharecycle.com leitet auf freecycle.org weiter. The Freecycle Network ging früher gegen ähnliche Namen vor; andere Branche, aber beachten.
+- **Domains:** vergeben .com .net .org .de .app .co.uk. (sharecycle.app seit 06/2026 registriert, nur Namecheap-Platzhalter; gehört sie Michael?) Vermutlich frei (kein DNS-Eintrag): .eu .health .care .me .io .ch .at, share-cycle.de/.com/.app, sharecycleapp.com.
+- **Logo:** unter 74 Vergleichs-Icons kein Doppelgänger. Schwächen: Recycling-/Sync-Anmutung, Motiv klein im Icon, Herz kontrastarm, `sharecycle-symbol.png` mit unsauberen Kanten auf hellem Grund.
+- **Namensalternativen (38 auf Domains geprüft):** Empfehlung **Mitmond** („mit" + Mond), international **Ebbuna** (ebb/Ebbe); Reserve Zweimond. Bei allen drei .com/.app/.de frei, keine Nutzung per Websuche gefunden. Duluna möglich, aber .com vergeben (steht zum Verkauf) und nahe an bestehenden „Luna"-Perioden-Apps. Verworfen: Lunoi (US-Markenanmeldung Kosmetik), Zwilune (Perioden-App „twilune"), Halvmoon (Marke HALFMOON). Offen: App Store für Mitmond/Zweimond (Abfrage gedrosselt), Google Play, alle Markenregister.
+- **Runde 2, englisch (rund 50 weitere Namen):** Empfehlung **Nearphase**; dazu Ebbkin, Bothmoon, Mitwelle (alle: .com/.app/.de frei, per Websuche keine Nutzung gefunden). Mooncue, Kindtide, Tidelit: nur .app/.de frei. Verworfen: Ebbglow (US-Anmeldung EBB & GLOW). App Store/Google Play/Markenregister auch hier offen.
+- **Runde 3:** 476 weitere Namen nur nach Domains gefiltert, vollständige Liste in `NAMEN.md`.
+- **Offene Entscheidung Michael:** Name behalten oder vor dem App-Store-Start umbenennen.
 
 ## Lokale Vorschau
 
