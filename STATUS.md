@@ -98,7 +98,8 @@ Entscheidung Michael: verschlüsselter Abgleich über den eigenen Strato-Webspac
 - **US-Marke SHARECYCLE** (Reg. 6241368, Wortmarke, Inhaberin Privatperson) aktiv für Mode-Handel/-Verleih, Klassen 35/45. Andere Branche, aber gleicher Name. Verlängerungsnachweis (Sec. 8) fällig bis 05.01.2027, Nachfrist bis 05.07.2027; danach Status erneut prüfen: https://tsdr.uspto.gov/statusview/sn88757254
 - **DE/EU/CH-Register: nicht geprüft** (TMview sperrt automatische Abfragen). Offen, von Hand: „sharecycle", „share cycle" in Klassen 9, 42, 44, 45.
 - **Name:** für Zyklus-Teilen beschreibend, daher als Wortmarke schwach; Suchtreffer werden von Bikesharing dominiert. Im App Store kein Zyklus-Tracker dieses Namens gefunden, aber „SWAP! by ShareCycle" (Tausch-App, seit 02/2026).
-- **Domains:** vergeben .com .net .org .de .app .co.uk. Vermutlich frei (kein DNS-Eintrag): .eu .health .care .me .io .ch .at, share-cycle.de/.com/.app, sharecycleapp.com.
+- **Freecycle:** sharecycle.com leitet auf freecycle.org weiter. The Freecycle Network ging früher gegen ähnliche Namen vor; andere Branche, aber beachten.
+- **Domains:** vergeben .com .net .org .de .app .co.uk. (sharecycle.app seit 06/2026 registriert, nur Namecheap-Platzhalter; gehört sie Michael?) Vermutlich frei (kein DNS-Eintrag): .eu .health .care .me .io .ch .at, share-cycle.de/.com/.app, sharecycleapp.com.
 - **Logo:** unter 74 Vergleichs-Icons kein Doppelgänger. Schwächen: Recycling-/Sync-Anmutung, Motiv klein im Icon, Herz kontrastarm, `sharecycle-symbol.png` mit unsauberen Kanten auf hellem Grund.
 - **Offene Entscheidung Michael:** Name behalten oder vor dem App-Store-Start umbenennen.
 
