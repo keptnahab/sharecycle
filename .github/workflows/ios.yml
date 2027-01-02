@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel # the arm64 Macs (macos-26) were often out of capacity
     timeout-minutes: 40
     defaults:
       run:
