@@ -117,6 +117,7 @@ Michael will keine Daten auf fremden Servern, erst recht nicht mit öffentlicher
 ## Nächste Schritte / offene Punkte
 
 - **App Store:** Schritte für Michael in APPSTORE.md, Abschnitt 1 (Developer-Konto, Platzhalter auf den Rechtsseiten, Merge, Test auf echtem iPhone, Einreichen).
-- **Simulator-Test abschließen:** `npm run ios:test` auf dem Mac. Im GitHub-Mac-Build kompiliert die App (Release, ohne Signatur) und startet, der Selbsttest lief dort aber noch nicht vollständig grün durch (danach waren keine Mac-Rechner frei).
+- **Simulator-Test bestanden** (2027-01-02, GitHub-Mac mit Intel, `macos-26-intel`): Release-Build ohne Signatur und alle 9 Prüfungen des Selbsttests.
+- **Neue Domain:** Michael besorgt eine Domain für die Kontakt-E-Mail. Soll auch die App dorthin umziehen: Web-Daten liegen pro Adresse im Browser und ziehen nicht von selbst mit, und `BASE()` in der iPhone-App muss vor dem ersten Hochladen stimmen.
 - **Noch nicht auf echten iPhones getestet:** die iPhone-App.
 - **Strato aufräumen:** Erst nach dem Merge und nachdem alle mit einem automatischen Link die Web-App einmal geöffnet haben: `api.php` und den Ordner `/sharecycle/data` löschen. `index.php` bleibt, sie leitet die Domain weiter. Danach `sync-server/` und `oldshare.js` aus dem Repo entfernen.

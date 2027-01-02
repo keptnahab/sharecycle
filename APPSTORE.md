@@ -7,7 +7,7 @@ Stand: 2027-01-02. Die App ist als Capacitor-Projekt fertig vorbereitet (`sharec
 - [ ] **Apple Developer Program** abschließen: developer.apple.com/programs, 99 USD pro Jahr, Apple-Account mit Zwei-Faktor-Anmeldung. Als Einzelperson steht der eigene Name im Store.
 - [ ] **Platzhalter ausfüllen** in `sharecycle-pwa/public/`: `datenschutz.html`, `privacy.html`, `hilfe.html`, `support.html` (nur noch `[KONTAKT-E-MAIL]`, kommt mit der neuen Domain; Name, Anschrift und Datum stehen drin). `npm run release:check` zeigt, was noch fehlt. Die Texte sind Entwürfe und keine Rechtsberatung; es geht um Gesundheitsdaten, also am besten kurz prüfen lassen.
 - [ ] **Branch in `main` übernehmen**, damit die vier Seiten online sind. Apple prüft die Adressen.
-- [ ] **Bundle-ID bestätigen**: eingetragen ist `eu.kuehbandner.sharecycle`. Nach dem ersten Hochladen ist sie nicht mehr änderbar. Ändern: `capacitor.config.json`, in Xcode unter „Signing & Capabilities“ und zweimal in `.github/workflows/ios.yml`.
+- [ ] **Bundle-ID bestätigen**: eingetragen ist `eu.kuehbandner.sharecycle`. Nach dem ersten Hochladen ist sie nicht mehr änderbar. Ändern: `capacitor.config.json`, in Xcode unter „Signing & Capabilities“ und in `sharecycle-pwa/scripts/ios-simulator-test.sh`.
 - [ ] **Auf einem echten iPhone testen** (Abschnitt 3).
 
 ## 2. Bauen und hochladen
