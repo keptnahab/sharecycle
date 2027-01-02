@@ -102,6 +102,7 @@ Entscheidung Michael: verschlüsselter Abgleich über den eigenen Strato-Webspac
 - **Domains:** vergeben .com .net .org .de .app .co.uk. (sharecycle.app seit 06/2026 registriert, nur Namecheap-Platzhalter; gehört sie Michael?) Vermutlich frei (kein DNS-Eintrag): .eu .health .care .me .io .ch .at, share-cycle.de/.com/.app, sharecycleapp.com.
 - **Logo:** unter 74 Vergleichs-Icons kein Doppelgänger. Schwächen: Recycling-/Sync-Anmutung, Motiv klein im Icon, Herz kontrastarm, `sharecycle-symbol.png` mit unsauberen Kanten auf hellem Grund.
 - **Namensalternativen (38 auf Domains geprüft):** Empfehlung **Mitmond** („mit" + Mond), international **Ebbuna** (ebb/Ebbe); Reserve Zweimond. Bei allen drei .com/.app/.de frei, keine Nutzung per Websuche gefunden. Duluna möglich, aber .com vergeben (steht zum Verkauf) und nahe an bestehenden „Luna"-Perioden-Apps. Verworfen: Lunoi (US-Markenanmeldung Kosmetik), Zwilune (Perioden-App „twilune"), Halvmoon (Marke HALFMOON). Offen: App Store für Mitmond/Zweimond (Abfrage gedrosselt), Google Play, alle Markenregister.
+- **Runde 2, englisch (rund 50 weitere Namen):** Empfehlung **Nearphase**; dazu Ebbkin, Bothmoon, Mitwelle (alle: .com/.app/.de frei, per Websuche keine Nutzung gefunden). Mooncue, Kindtide, Tidelit: nur .app/.de frei. Verworfen: Ebbglow (US-Anmeldung EBB & GLOW). App Store/Google Play/Markenregister auch hier offen.
 - **Offene Entscheidung Michael:** Name behalten oder vor dem App-Store-Start umbenennen.
 
 ## Lokale Vorschau
