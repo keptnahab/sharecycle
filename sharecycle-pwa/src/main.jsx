@@ -1,11 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource-variable/plus-jakarta-sans';
 import ShareCycle from './ShareCycle';
+import { NATIVE, restore } from '#native';
 
 // Home-screen apps are resumed, not reloaded, so the browser rarely looks for a new version
 // on its own. Check on start, on every resume and hourly. When a new service worker takes
 // over, reload once — otherwise the old code keeps running until the app is relaunched.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (!NATIVE && import.meta.env.PROD && 'serviceWorker' in navigator) {
   const sw = navigator.serviceWorker;
   let hadController = !!sw.controller; // false on the very first visit: nothing to replace
   let reloading = false;
@@ -22,8 +24,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   }).catch(() => {});
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+restore().then(() => ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ShareCycle />
   </React.StrictMode>
-);
+));

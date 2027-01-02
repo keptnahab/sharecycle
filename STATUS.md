@@ -1,10 +1,10 @@
 # STATUS.md
 
-Stand: 2026-12-29. Lebendes Statusdokument — hier reicht ein Blick, um in einem neuen Kontextfenster sofort weiterzumachen.
+Stand: 2027-01-02. Lebendes Statusdokument — hier reicht ein Blick, um in einem neuen Kontextfenster sofort weiterzumachen.
 
 ## Projekt
 
-ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachige UI: Deutsch + Englisch** per In-App-Umschalter). Alle Daten bleiben in `localStorage`, kein Account; einziges Backend ist der verschlüsselte Abgleich fürs Teilen.
+ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachige UI: Deutsch + Englisch** per In-App-Umschalter). Alle Daten bleiben in `localStorage`, kein Account, kein Server.
 
 **USP:** Zyklusdaten gezielt und granular mit dem Partner/der Partnerin teilen (phasenweise auswählbar), um Verständnis für PMS und den Zyklus allgemein zu schaffen — ohne die kompletten Gesundheitsdaten preiszugeben.
 
@@ -14,7 +14,7 @@ ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachi
 
 - React 19 + Vite 6, Single-Component-Architektur (`sharecycle-pwa/src/ShareCycle.jsx`)
 - `vite-plugin-pwa` (Workbox, auto-update Service Worker)
-- Datenhaltung: `localStorage` (Key `sc-v1`), optionaler E2E-verschlüsselter Abgleich über Strato, kein Tracking
+- Datenhaltung: `localStorage` (Key `sc-v1`), kein Server, kein Tracking
 - Deployment: Netlify (`netlify.toml`, SPA-Routing)
 
 ## Git-Stand
@@ -31,9 +31,9 @@ ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachi
 3. **Doku nachgezogen:** `lps` im Datenmodell in CLAUDE.md dokumentiert; APPSTORE.md/README.md/CLAUDE.md auf granulares Teilen umgestellt.
 4. **PR #3 — Eisprung-Blüte + 6-Monats-Kalender** (`feature/ovulation-bloom-6month-calendar → main`): Eisprung-Symbol jetzt SVG-Blüte statt `✿` — Blütenblätter wachsen zum Eisprung hin (15→20→15px) und werden röter (blass → kräftig rot mit weißer Mitte → blass), danach wieder abnehmend. Kalender zeigt jetzt 6 Monate rückwirkend (−6 bis +11, 18 Monate); Wochentags-Kopf sticky; Auto-Scroll auf den aktuellen Monat beim Öffnen (an `document.fonts.ready` gekoppelt, damit der Webfont-Reflow den Scroll nicht verfälscht). `isPeak`/`isFertile` dadurch ungenutzt, aber als dokumentierte Utilities belassen.
 
-## Offener PR (Session 2026-07-23)
+## Zweisprachigkeit (Session 2026-07-23)
 
-**PR #5 — Zweisprachigkeit DE/EN** (`claude/tree-en-version-planning-5a4cd5 → main`, noch offen): In-App-Sprachumschalter, **ein Build für beide Sprachen** (kein separater englischer Fork). Alle UI-Strings in einem `STR`-Dictionary (`{de,en}`), dazu sprach-gekeyte `PLBL`/`PTXT`/`MO`/`WD`; `dTxt`/`niceFmt` nehmen die Sprache (Datum `en-US` vs `de-DE`, Woche in beiden Mo-first). Sprache wird beim ersten Start aus dem Browser erkannt (`detectLang()`), in Einstellungen → Darstellung (DE/EN) umschaltbar, als `lg` in `sc-v1` persistiert; `document.documentElement.lang` mitgeführt. Geteilte `#p=`-Links tragen keine Sprache — jede*r sieht sie in der eigenen. `index.html` + PWA-Manifest auf Englisch. **Regel in CLAUDE.md verankert:** neuer UI-Text immer als DE- **und** EN-Key, nie inline, nie einen sprachspezifischen Build forken. Branch wurde auf aktuelles `main` rebased, erbt also alle Features (Blüte, Rück-Kalender, granulares Teilen, PMS-Logging).
+**PR #5 — Zweisprachigkeit DE/EN** (`claude/tree-en-version-planning-5a4cd5 → main`, gemergt): In-App-Sprachumschalter, **ein Build für beide Sprachen** (kein separater englischer Fork). Alle UI-Strings in einem `STR`-Dictionary (`{de,en}`), dazu sprach-gekeyte `PLBL`/`PTXT`/`MO`/`WD`; `dTxt`/`niceFmt` nehmen die Sprache (Datum `en-US` vs `de-DE`, Woche in beiden Mo-first). Sprache wird beim ersten Start aus dem Browser erkannt (`detectLang()`), in Einstellungen → Darstellung (DE/EN) umschaltbar, als `lg` in `sc-v1` persistiert; `document.documentElement.lang` mitgeführt. Geteilte `#p=`-Links tragen keine Sprache — jede*r sieht sie in der eigenen. `index.html` + PWA-Manifest auf Englisch. **Regel in CLAUDE.md verankert:** neuer UI-Text immer als DE- **und** EN-Key, nie inline, nie einen sprachspezifischen Build forken. Branch wurde auf aktuelles `main` rebased, erbt also alle Features (Blüte, Rück-Kalender, granulares Teilen, PMS-Logging).
 
 ## Aktuelle Session (2026-08-19)
 
@@ -84,20 +84,40 @@ Gemeldet: Link-Teilen funktioniert nicht richtig, Updates kommen auf den Homescr
 
 Live seit 2026-12-29 (PR #8).
 
-## Automatischer Abgleich mit dem Partner (2026-12-29, Branch `feature/encrypted-live-share`)
+## Automatischer Abgleich mit dem Partner (2026-12-29, am 2027-01-02 wieder entfernt)
 
 Entscheidung Michael: verschlüsselter Abgleich über den eigenen Strato-Webspace, mit Mitteilung.
-- Neuer Link `#s=<id>.<key>`; Schalter „Automatisch aktualisieren" im Teilen-Menü (Standard an), „Teilen beenden" löscht die Serverdaten. Details in CLAUDE.md → „Live sharing".
+- Neuer Link `#s=<id>.<key>`; Schalter „Automatisch aktualisieren" im Teilen-Menü (Standard an), „Teilen beenden" löscht die Serverdaten. Reste siehe CLAUDE.md → „Removed: live sharing".
 - **Server:** `sync-server/web/{api,index}.php`, von Hand auf Strato nach `/sharecycle/web` geladen (Paket Hosting Plus, PHP 8.4). Änderungen dort immer manuell hochladen.
 - **Domain:** kuehbandner.eu zeigt jetzt auf `/sharecycle/web` (vorher `/amazinglighting`); alles außer `api.php` leitet per 302 auf amazinglighting.design weiter. Zurückstellen: Strato → Domains → kuehbandner.eu → Umleitung Intern → `/amazinglighting`.
 - Subdomain sharecycle.kuehbandner.eu ist angelegt, aber ungenutzt (Strato Basic-SSL gilt nicht für Subdomains) und kann gelöscht werden.
-- **Offen:** Test auf echten iPhones (Icon neu anlegen, Mitteilung). Vor App-Store/öffentlichem Einsatz: Datenschutztexte in APPSTORE.md („kein Server") anpassen und Datenschutzerklärung ergänzen.
 
 ## Lokale Vorschau
 
 `.claude/launch.json` definiert den Dev-Server (`sharecycle-dev`, `npm run dev`, Port 5173, cwd `sharecycle-pwa`) — für die Browser-Vorschau in Claude Code bzw. lokal via `npm run dev` im `sharecycle-pwa/`-Ordner.
 
+## iPhone-App und Gesamttest (2026-12-29)
+
+**Gesamttest:** Zyklus-Logik mit Zufallsdaten in vier Zeitzonen, Server lokal, App im Browser (Einrichten, Eintragen, Löschen, statische und automatische Links, Partneransicht, Export, offline, beide Sprachen und Designs). Dabei gefunden und behoben:
+- Partneransicht zeigte Phase, Zyklustag und nächste Periode auch dann, wenn diese Phasen nicht geteilt waren.
+- Alte Links ohne Phasenauswahl zeigten Follikel- und Lutealphase nicht.
+- Beschädigte Links konnten die App abstürzen lassen (`cleanShare()`).
+- Nach „Alle Daten löschen“ bekam ein neuer Link die Kennung des beendeten, der Partner sah „wird nicht mehr geteilt“.
+- Periodenbeginn und PMS ließen sich per langem Druck in der Zukunft eintragen.
+- Kalender-Export: Pflichtfeld `DTSTAMP` fehlte, Kennungen waren nicht eindeutig.
+- Schrift kam von Google, ist jetzt eingebaut.
+- Sicherheitsupdates der Build-Werkzeuge (`npm audit fix`).
+
+**iPhone-App:** Capacitor-Projekt in `sharecycle-pwa/ios`, dazu Erinnerungen, Kalendereintrag, Teilen-Menü, Vibration, Datensicherung, Icon, Datenschutzmanifest, Datenschutz- und Hilfeseiten, Store-Texte und Screenshots.
+
+## Server entfernt (2027-01-02)
+
+Michael will keine Daten auf fremden Servern, erst recht nicht mit öffentlicher App. Geteilt wird nur noch über den Link, in dem die Daten selbst stecken (`#p=`). Nach neuen Einträgen bietet die App „Neuen Link senden“ an. Automatisches Aktualisieren und Mitteilungen beim Partner gibt es nicht mehr. Alte automatische Links beendet die Web-App beim nächsten Öffnen selbst und löscht die Kopie auf dem Server; der Partner sieht bis zum neuen Link den letzten Stand mit Hinweis.
+
 ## Nächste Schritte / offene Punkte
 
-- **Apple Developer Account** existiert noch nicht — Voraussetzung für den App-Store-Pfad (Checkliste in APPSTORE.md: Bundle-ID, Capacitor-Wrapper, Screenshots stehen aus).
-- **PR #5 (Zweisprachigkeit)** wartet auf Review/Merge in `main`. Danach Branch aufräumen.
+- **App Store:** Schritte für Michael in APPSTORE.md, Abschnitt 1 (Developer-Konto, Platzhalter auf den Rechtsseiten, Merge, Test auf echtem iPhone, Einreichen).
+- **Simulator-Test bestanden** (2027-01-02, GitHub-Mac mit Intel, `macos-26-intel`): Release-Build ohne Signatur und alle 9 Prüfungen des Selbsttests.
+- **Neue Domain:** Michael besorgt eine Domain für die Kontakt-E-Mail. Soll auch die App dorthin umziehen: Web-Daten liegen pro Adresse im Browser und ziehen nicht von selbst mit, und `BASE()` in der iPhone-App muss vor dem ersten Hochladen stimmen.
+- **Noch nicht auf echten iPhones getestet:** die iPhone-App.
+- **Strato aufräumen:** Erst nach dem Merge und nachdem alle mit einem automatischen Link die Web-App einmal geöffnet haben: `api.php` und den Ordner `/sharecycle/data` löschen. `index.php` bleibt, sie leitet die Domain weiter. Danach `sync-server/` und `oldshare.js` aus dem Repo entfernen.

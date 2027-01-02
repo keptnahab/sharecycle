@@ -27,6 +27,16 @@ npm run build
 ```
 Erzeugt den deploy-fertigen `dist/`-Ordner.
 
+## iPhone-App
+
+```bash
+npm run ios            # baut die App und öffnet Xcode (nur auf dem Mac)
+npm run ios:sync       # nur bauen und Projekt abgleichen
+npm run ios:test       # baut die App und testet sie selbstständig im Simulator
+npm run release:check  # fehlen noch Angaben auf den Datenschutz- und Hilfeseiten?
+```
+Alles Weitere steht in [APPSTORE.md](../APPSTORE.md).
+
 ## Deployment auf Netlify
 
 ### Schnellster Weg (Drag & Drop, ~5 Minuten)
@@ -58,24 +68,21 @@ git push
    - Eigenes Icon auf dem Homescreen
    - Vollbild ohne Browser-UI
    - Funktioniert offline
-   - Daten bleiben lokal
+   - Daten bleiben auf dem Gerät, es gibt keinen Server dafür
 
 ## Projektstruktur
 
 ```
-sharecycle/
-├── index.html
-├── vite.config.js          ← PWA-Konfiguration
-├── netlify.toml            ← SPA-Routing + Caching
-├── package.json
-├── public/
-│   ├── sharecycle-symbol.png    ← Logo (in App)
-│   ├── icon-192.png             ← Android
-│   ├── icon-512.png             ← Splash
-│   ├── icon-512-maskable.png    ← Adaptive Icons
-│   ├── apple-touch-icon.png     ← iOS Homescreen
-│   └── favicon-32.png           ← Browser-Tab
+sharecycle-pwa/
+├── index.html, vite.config.js, netlify.toml
+├── capacitor.config.json   ← iPhone-App
+├── ios/                    ← Xcode-Projekt
+├── public/                 ← Icons, Datenschutz- und Hilfeseiten
+├── scripts/                ← Prüfungen
 └── src/
-    ├── main.jsx
-    └── ShareCycle.jsx           ← App-Logik
+    ├── ShareCycle.jsx      ← App-Logik
+    ├── oldshare.js         ← beendet alte automatische Links
+    ├── native.ios.js       ← iPhone-Funktionen
+    ├── native.web.js       ← dieselben Funktionen im Web
+    └── main.jsx
 ```

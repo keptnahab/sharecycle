@@ -1,0 +1,10 @@
+{
+  "appId": "eu.kuehbandner.sharecycle",
+  "appName": "ShareCycle",
+  "webDir": "dist-ios",
+  "backgroundColor": "#1A111A",
+  "zoomEnabled": false,
+  "ios": {
+    "contentInset": "never"
+  }
+}

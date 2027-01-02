@@ -1,0 +1,28 @@
+# Builds the iPhone app on a Mac and starts it once in the simulator. Nothing is signed or uploaded.
+name: iOS
+on:
+  push:
+    paths: ['sharecycle-pwa/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26-intel # the arm64 Macs (macos-26) were often out of capacity
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: sharecycle-pwa
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run ios:sync
+      - name: Release build (device, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../device.log | grep -E "error:|warning: .*App/App|BUILD" || { grep -E "error" ../device.log | head -5 | sed 's/^/::error::/'; exit 1; }
+      - name: Start in the simulator
+        run: npm run ios:test
