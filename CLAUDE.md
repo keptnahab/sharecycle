@@ -17,7 +17,7 @@ There are no unit tests or linters. `.github/workflows/ios.yml` builds the iPhon
 
 ## Architecture
 
-ShareCycle is a privacy-first menstrual cycle tracking PWA. All user data stays in `localStorage`, no accounts. The only backend is an optional, end-to-end encrypted relay for live partner sharing (see "Live sharing"). The UI is **bilingual (German + English)** via an in-app language toggle (see "Internationalization" below).
+ShareCycle is a privacy-first menstrual cycle tracking PWA. All user data stays in `localStorage`, no accounts, **no backend**. Michael decided on 2027-01-02 that nothing may be stored on a server; do not add one without asking. The UI is **bilingual (German + English)** via an in-app language toggle (see "Internationalization" below).
 
 **Single-component architecture:** All app logic lives in [`src/ShareCycle.jsx`](sharecycle-pwa/src/ShareCycle.jsx) (~600 lines). There are intentionally no helper functions that return JSX — only plain utility functions. The main React component holds all state (~20 hooks) and renders the full UI inline.
 
@@ -29,6 +29,8 @@ ShareCycle is a privacy-first menstrual cycle tracking PWA. All user data stays 
 // lps = newest logged PMS start (ISO, optional), pss = PMS-start history (array of ISO
 // dates, ascending, optional). A PMS start shifts the luteal→PMS boundary of *its own*
 // cycle to the actual start instead of the default len-5 estimate. Absent on older data.
+// sh = last shared state {sp,sxt,k,no} (optional): chosen phases, k = entries the partner
+// has, no = entries she chose not to send. Drives the "send new link" bar (`stale`).
 // rm = reminders {period,pms}, iPhone app only (optional).
 // lg = UI language "de" | "en" (optional). Absent on older data → treated as "de".
 ```
@@ -69,24 +71,16 @@ be removed again via long-press.
 
 **iPhone app (Capacitor 8, since 2026-12-29):** same code, second build: `vite build --mode ios` → `dist-ios/` → `ios/`. `#native` resolves to `src/native.ios.js` or `src/native.web.js` (alias in `vite.config.js`); both must export the same names. The website never contains Capacitor, the app has no service worker and no web push.
 - Links always use the website address (`BASE()`), partners open them in the browser. There are no universal links yet.
-- `sc-v1`/`sc-sync` are mirrored to native Preferences (`backup()` after every render, `restore()` before the first), because iOS may clear web storage.
-- Writes to the relay go through `CapacitorHttp` with the website's `Origin`, since `api.php` refuses any other. No server change was needed.
-- Reminder texts are neutral, like the push texts. Never put cycle data on the lock screen.
+- `sc-v1` is mirrored to native Preferences (`backup()` after every render, `restore()` before the first), because iOS may clear web storage.
+- Reminder texts are neutral. Never put cycle data on the lock screen.
 - Bundle ID `eu.kuehbandner.sharecycle`, iPhone only, portrait. Release guide: `APPSTORE.md`.
 - After web changes run `npm run ios:sync`; `ios/App/App/public` is generated and not committed.
 
 **Privacy pages:** `public/{datenschutz,privacy,hilfe,support}.html`, linked in Settings → Info (required by Apple). Whoever changes what is stored, sent or shared must update them in both languages.
 
-**Live sharing (since 2026-12-29, default for new links):** link = `#s=<id>.<key>`.
-- Client: `src/sync.js` (AES-256-GCM via WebCrypto, payload padded). Server: `sync-server/web/api.php`, deployed **by hand** to Strato `/sharecycle/web` (reachable as `https://kuehbandner.eu/api.php`; data in `/sharecycle/data`, created by the script). Netlify does not deploy it.
-- The key exists only in the link fragment and on the devices. The write token `tok` stays in the owner's `sc-sync` `{id,key,tok,sp,sxt,sent}` and must never go into a link.
-- Nothing is uploaded before the owner shares/copies a link with the switch on. Afterwards every change of the shared payload is uploaded (retry on resume/online); `sp`/`sxt` are persisted in `sc-sync`, so the choice of phases is what the partner sees live.
-- "Stop sharing" and "Delete all data" delete the blob; the server keeps a `gone` marker (410) and the partner's cached copy is wiped.
-- Partner refetches on open and on every resume; `sc-pv1` additionally holds `s` (`<id>.<key>`) and the last payload for offline use.
-- Push: empty Web Push (VAPID, no content), max. one per 10 min, only for new/changed period or PMS entries the partner may see. Text comes from `public/push-sw.js`. Never put cycle data in a push.
-- Other paths on kuehbandner.eu redirect (302, path kept) to amazinglighting.design via `sync-server/web/index.php`.
+**Removed: live sharing (`#s=` links, 2026-12-29 to 2027-01-02).** Only the cleanup in `src/oldshare.js` is left (website only): an owner who still has `sc-sync` ends the old share, so the server deletes its copy; `sh.k=""` then makes the app offer a new link. Partners with an old link see the last received state plus a note. Once nobody has such a share, delete `oldshare.js`, the `#s=` handling, `sync-server/` and the files on Strato.
 
-**URL sharing (static `#p=` links, switch off or old links):** Share links use hash fragments (`#p=<base64>`). The app detects these on load and enters a read-only preview mode. The share payload is `{nm,lp,ps,cl,pl,sp,sxt}` plus `pss` when PMS is shared, encoded as base64url (`decShare` still reads old plain-base64 links) (`ps` so the partner sees the same past
+**URL sharing (`#p=` links, the only way to share):** the link is a snapshot. After new entries the app offers to send a new one. Share links use hash fragments (`#p=<base64>`). The app detects these on load and enters a read-only preview mode. The share payload is `{nm,lp,ps,cl,pl,sp,sxt}` plus `pss` when PMS is shared, encoded as base64url (`decShare` still reads old plain-base64 links) (`ps` so the partner sees the same past
 months; links without it fall back to `[lp]`):
 - `sp` — object of 5 phase booleans (`period`, `follicular`, `ovulation`, `luteal`, `pms`) controlling which phases are visible to the partner
 - `sxt` — boolean toggling whether partner-friendly explanation texts are shown
@@ -111,14 +105,14 @@ calendar. No share button, no logging (long-press is a no-op), and Settings show
 
 **Nothing about a phase that is not shared may show up in the partner view (fixed 2026-12-29):** `phVis`/`perVis`/`ovVis` gate the hero card; cycle day (also in the calendar cells), progress bar and next period count as part of "period". This is display only: the payload always contains `ps`, `cl`, `pl`, because the calendar is calculated from them. The privacy page says so.
 
-Payloads from links and from the relay go through `cleanShare()`, which keeps only known, valid fields. Only days up to today can be logged (`openLP`).
+Payloads from links go through `cleanShare()`, which keeps only known, valid fields. Only days up to today can be logged (`openLP`).
 
 The partner view survives being installed to the home screen. iOS follows the manifest's
 `start_url` ("/") instead of the page URL and therefore drops the `#p=` fragment, which used
 to land the partner in the setup sheet. Two things prevent that: the last opened payload plus
 that viewer's appearance prefs are stored under **`sc-pv1`** `{p,dk,lg}` and restored when
 there is no hash *and* no own data (own `sc-v1` data always wins), and while in the partner
-view `partner.webmanifest` is used (no `start_url`, so iOS installs the page URL; `display:standalone` is needed for push on iOS 16–18; `manifestForShares` in `vite.config.js`) and the app puts the fragment back into the URL via
+view `partner.webmanifest` is used (no `start_url`, so iOS installs the page URL; `manifestForShares` in `vite.config.js`) and the app puts the fragment back into the URL via
 `history.replaceState`, so an "Add to Home Screen" captures the full share URL. Never let the
 partner view write to `sc-v1`.
 

@@ -9,7 +9,7 @@ Stand: 2026-12-29. Knapper Überblick über erledigte, kurzfristige und spätere
 - PWA-Grundgerüst: installierbar, offline-fähig, Service Worker via `vite-plugin-pwa`
 - Teilen per Link (Hash-Fragment, base64-codiert, kein Server)
 - Granulares Teilen: phasenweise Auswahl (statt nur "Vollständig/Minimal") plus optionale partnerfreundliche Erklärtexte pro Phase (`PTXT`)
-- Automatisch aktualisierendes Teilen, Ende-zu-Ende-verschlüsselt, mit neutralen Mitteilungen
+- Nach neuen Einträgen bietet die App einen neuen Partner-Link an
 - iPhone-App (Capacitor) mit Erinnerungen, Kalendereintrag und Teilen-Menü, Store-Texte und Screenshots
 - Datenschutz- und Hilfeseiten (DE/EN)
 - Deployment auf Netlify mit SPA-Routing

@@ -1,10 +1,10 @@
 # STATUS.md
 
-Stand: 2026-12-29. Lebendes Statusdokument — hier reicht ein Blick, um in einem neuen Kontextfenster sofort weiterzumachen.
+Stand: 2027-01-02. Lebendes Statusdokument — hier reicht ein Blick, um in einem neuen Kontextfenster sofort weiterzumachen.
 
 ## Projekt
 
-ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachige UI: Deutsch + Englisch** per In-App-Umschalter). Alle Daten bleiben in `localStorage`, kein Account; einziges Backend ist der verschlüsselte Abgleich fürs Teilen.
+ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachige UI: Deutsch + Englisch** per In-App-Umschalter). Alle Daten bleiben in `localStorage`, kein Account, kein Server.
 
 **USP:** Zyklusdaten gezielt und granular mit dem Partner/der Partnerin teilen (phasenweise auswählbar), um Verständnis für PMS und den Zyklus allgemein zu schaffen — ohne die kompletten Gesundheitsdaten preiszugeben.
 
@@ -14,7 +14,7 @@ ShareCycle ist eine privacy-first Zyklus-Tracking-PWA (React/Vite, **zweisprachi
 
 - React 19 + Vite 6, Single-Component-Architektur (`sharecycle-pwa/src/ShareCycle.jsx`)
 - `vite-plugin-pwa` (Workbox, auto-update Service Worker)
-- Datenhaltung: `localStorage` (Key `sc-v1`), optionaler E2E-verschlüsselter Abgleich über Strato, kein Tracking
+- Datenhaltung: `localStorage` (Key `sc-v1`), kein Server, kein Tracking
 - Deployment: Netlify (`netlify.toml`, SPA-Routing)
 
 ## Git-Stand
@@ -84,14 +84,13 @@ Gemeldet: Link-Teilen funktioniert nicht richtig, Updates kommen auf den Homescr
 
 Live seit 2026-12-29 (PR #8).
 
-## Automatischer Abgleich mit dem Partner (2026-12-29, Branch `feature/encrypted-live-share`)
+## Automatischer Abgleich mit dem Partner (2026-12-29, am 2027-01-02 wieder entfernt)
 
 Entscheidung Michael: verschlüsselter Abgleich über den eigenen Strato-Webspace, mit Mitteilung.
-- Neuer Link `#s=<id>.<key>`; Schalter „Automatisch aktualisieren" im Teilen-Menü (Standard an), „Teilen beenden" löscht die Serverdaten. Details in CLAUDE.md → „Live sharing".
+- Neuer Link `#s=<id>.<key>`; Schalter „Automatisch aktualisieren" im Teilen-Menü (Standard an), „Teilen beenden" löscht die Serverdaten. Reste siehe CLAUDE.md → „Removed: live sharing".
 - **Server:** `sync-server/web/{api,index}.php`, von Hand auf Strato nach `/sharecycle/web` geladen (Paket Hosting Plus, PHP 8.4). Änderungen dort immer manuell hochladen.
 - **Domain:** kuehbandner.eu zeigt jetzt auf `/sharecycle/web` (vorher `/amazinglighting`); alles außer `api.php` leitet per 302 auf amazinglighting.design weiter. Zurückstellen: Strato → Domains → kuehbandner.eu → Umleitung Intern → `/amazinglighting`.
 - Subdomain sharecycle.kuehbandner.eu ist angelegt, aber ungenutzt (Strato Basic-SSL gilt nicht für Subdomains) und kann gelöscht werden.
-- **Offen:** Test auf echten iPhones (Icon neu anlegen, Mitteilung). Vor App-Store/öffentlichem Einsatz: Datenschutztexte in APPSTORE.md („kein Server") anpassen und Datenschutzerklärung ergänzen.
 
 ## Lokale Vorschau
 
@@ -111,8 +110,13 @@ Entscheidung Michael: verschlüsselter Abgleich über den eigenen Strato-Webspac
 
 **iPhone-App:** Capacitor-Projekt in `sharecycle-pwa/ios`, dazu Erinnerungen, Kalendereintrag, Teilen-Menü, Vibration, Datensicherung, Icon, Datenschutzmanifest, Datenschutz- und Hilfeseiten, Store-Texte und Screenshots.
 
+## Server entfernt (2027-01-02)
+
+Michael will keine Daten auf fremden Servern, erst recht nicht mit öffentlicher App. Geteilt wird nur noch über den Link, in dem die Daten selbst stecken (`#p=`). Nach neuen Einträgen bietet die App „Neuen Link senden“ an. Automatisches Aktualisieren und Mitteilungen beim Partner gibt es nicht mehr. Alte automatische Links beendet die Web-App beim nächsten Öffnen selbst und löscht die Kopie auf dem Server; der Partner sieht bis zum neuen Link den letzten Stand mit Hinweis.
+
 ## Nächste Schritte / offene Punkte
 
 - **App Store:** Schritte für Michael in APPSTORE.md, Abschnitt 1 (Developer-Konto, Platzhalter auf den Rechtsseiten, Merge, Test auf echtem iPhone, Einreichen).
 - **Simulator-Test abschließen:** `npm run ios:test` auf dem Mac. Im GitHub-Mac-Build kompiliert die App (Release, ohne Signatur) und startet, der Selbsttest lief dort aber noch nicht vollständig grün durch (danach waren keine Mac-Rechner frei).
-- **Noch nicht auf echten iPhones getestet:** iPhone-App, automatisches Aktualisieren, Mitteilungen beim Partner.
+- **Noch nicht auf echten iPhones getestet:** die iPhone-App.
+- **Strato aufräumen:** Erst nach dem Merge und nachdem alle mit einem automatischen Link die Web-App einmal geöffnet haben: `api.php` und den Ordner `/sharecycle/data` löschen. `index.php` bleibt, sie leitet die Domain weiter. Danach `sync-server/` und `oldshare.js` aus dem Repo entfernen.

@@ -12,9 +12,6 @@
   const day = n => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   if (step === '1') {
     await check('first start shows setup', async () => document.body.innerText.includes('ShareCycle'));
-    await check('Web Crypto AES-GCM', async () => { const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt']); return (await crypto.subtle.encrypt({ name: 'AES-GCM', iv: new Uint8Array(12) }, k, new Uint8Array(4))).byteLength === 20; });
-    // An empty request stores nothing: 400 = origin accepted, 403 = refused.
-    await check('relay accepts the app', async () => { const r = await P.CapacitorHttp.request({ method: 'POST', url: 'https://kuehbandner.eu/api.php', data: '{}', headers: { 'Content-Type': 'text/plain', Origin: 'https://sharecycleapp.netlify.app' } }); return r.status === 400 || 'status ' + r.status; });
     await check('calendar entry', async () => (await P.Calendar.add({ events: [{ title: 'Test', start: day(1), end: day(3) }] })).added);
     await check('safe area', async () => { const n = document.querySelector('nav'); return parseFloat(getComputedStyle(n).paddingTop) > 40 || 'padding ' + getComputedStyle(n).paddingTop; });
     await check('bundled font', async () => { await document.fonts.ready; return [...document.fonts].some(f => f.status === 'loaded') || 'none loaded'; });

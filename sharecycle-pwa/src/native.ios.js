@@ -1,5 +1,5 @@
 // iPhone app (Capacitor). Same exports as native.web.js.
-import { CapacitorHttp, registerPlugin } from '@capacitor/core';
+import { registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { Share } from '@capacitor/share';
 import { Clipboard } from '@capacitor/clipboard';
@@ -17,7 +17,7 @@ export const PAGE = p => WEB + p;
 
 // iOS may clear a web view's localStorage when space runs low. The owner's data exists nowhere
 // else, so a copy is kept in the app's own preferences and put back before the first render.
-const KEYS = ['sc-v1', 'sc-sync'];
+const KEYS = ['sc-v1'];
 const saved = {};
 export const restore = async () => {
   for (const k of KEYS) {
@@ -39,13 +39,6 @@ export const backup = () => {
 
 export const share = data => Share.share(data);
 export const copy = text => Clipboard.write({ string: text });
-
-// Native request instead of fetch: the relay only accepts writes that name the website as
-// origin, and a web view would send "capacitor://localhost".
-export const post = async (url, text) => {
-  const r = await CapacitorHttp.post({ url, data: text, headers: { 'Content-Type': 'text/plain', Origin: WEB }, connectTimeout: 15000, readTimeout: 15000 });
-  return { ok: r.status >= 200 && r.status < 300, status: r.status };
-};
 
 export const allowReminders = async () => (await LocalNotifications.requestPermissions()).display === 'granted';
 // Replaces everything scheduled so far. Calls run one after another: two overlapping runs

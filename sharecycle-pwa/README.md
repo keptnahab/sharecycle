@@ -68,7 +68,7 @@ git push
    - Eigenes Icon auf dem Homescreen
    - Vollbild ohne Browser-UI
    - Funktioniert offline
-   - Daten bleiben auf dem Gerät. Nur beim automatischen Aktualisieren wird das Geteilte verschlüsselt übertragen
+   - Daten bleiben auf dem Gerät, es gibt keinen Server dafür
 
 ## Projektstruktur
 
@@ -81,7 +81,7 @@ sharecycle-pwa/
 ├── scripts/                ← Prüfungen
 └── src/
     ├── ShareCycle.jsx      ← App-Logik
-    ├── sync.js             ← verschlüsseltes Teilen
+    ├── oldshare.js         ← beendet alte automatische Links
     ├── native.ios.js       ← iPhone-Funktionen
     ├── native.web.js       ← dieselben Funktionen im Web
     └── main.jsx

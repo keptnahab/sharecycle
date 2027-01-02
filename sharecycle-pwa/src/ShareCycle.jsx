@@ -1,5 +1,5 @@
 import React,{useState,useEffect,useMemo}from"react";
-import{loadSync,saveSync,newShare,parseShare,pushShare,endShare,pullShare,pushSupported,pushState,pushOn,pushOff,linkPush}from"./sync";
+import{oldShare,endOldShare,dropPush}from"./oldshare";
 import{NATIVE,BASE,PAGE,backup,share as nativeShare,copy,allowReminders,setReminders,addEvents,statusBar,tick}from"#native";
 
 // ONE component, ONE return(). No helper functions returning JSX.
@@ -155,7 +155,7 @@ const STR={
     name:"Name",done:"Fertig",nameHint:"Wird in der Topbar angezeigt.",namePlaceholder:"z.B. Luna…",save:"Speichern",
     settings:"Einstellungen",secName:"NAME",optional:"Optional…",secPeriod:"PERIODE",start:"Beginn",tap:"Tippen →",
     duration:"Dauer",secCycle:"ZYKLUS",length:"Länge",secAppearance:"DARSTELLUNG",darkTheme:"Dunkles Design",language:"Sprache",
-    deleteAll:"Alle Daten löschen",confirmDelete:"Alle Daten löschen?",localNote:"Daten bleiben auf deinem Gerät. Nur beim automatischen Aktualisieren wird das Geteilte verschlüsselt übertragen.",
+    deleteAll:"Alle Daten löschen",confirmDelete:"Alle Daten löschen?",localNote:"Daten bleiben auf deinem Gerät. Es gibt keinen Server, auf dem sie gespeichert werden.",
     cancel:"Abbrechen",chooseDate:"Datum wählen",
     shareExport:"Teilen & Export",partnerLink:"PARTNER-LINK",shareChoose:"Wähle, was dein Partner sehen soll.",
     partnerInfo:"Partner-Infos",partnerInfoSub:"Kurzer Hinweis, wie er unterstützen kann",
@@ -168,12 +168,10 @@ const STR={
     delPeriodStart:"Periodenbeginn entfernen",delPeriodStartSub:"Diesen eingetragenen Start wieder löschen",
     delPmsStart:"PMS-Beginn entfernen",delPmsStartSub:"Diesen eingetragenen PMS-Start wieder löschen",
     periodEvent:"Periode",ovulationEvent:"Eisprung",
-    live:"Automatisch aktualisieren",liveSub:"Verschlüsselt. Lesen kann es nur, wer den Link hat.",
-    liveOn:"Aktiv. Dein Partner sieht Änderungen automatisch.",liveWait:"Wartet auf Verbindung …",
-    liveEnd:"Teilen beenden",liveEndErr:"Keine Verbindung. Bitte später noch einmal.",
-    loading:"Kalender wird geladen …",loadErr:"Keine Verbindung. Der Kalender lädt, sobald du online bist.",ended:"Dieser Kalender wird nicht mehr geteilt.",
-    secNotify:"MITTEILUNGEN",notify:"Bei neuen Einträgen",notifySub:"Nur ein Hinweis, ohne Details",
-    notifyInstall:"Dafür den Link zuerst zum Home-Bildschirm hinzufügen und dort öffnen.",notifyDenied:"Nicht aktiviert. Bitte Mitteilungen in den iPhone-Einstellungen erlauben.",
+    shareNote:"Der Link enthält deinen Kalender auf dem Stand von jetzt. Wer ihn hat, kann ihn lesen.",
+    resend:"Dein Partner hat noch den alten Stand.",resendBtn:"Neuen Link senden",later:"Später",
+    oldLink:"Dieser Link wird nicht mehr aktualisiert. Bitte lass dir einen neuen schicken.",
+    notifyDenied:"Nicht aktiviert. Bitte Mitteilungen in den iPhone-Einstellungen erlauben.",
     notShared:"Nicht geteilt",
     secRemind:"ERINNERUNGEN",remPeriod:"Vor der Periode",remPeriodSub:"Zwei Tage vorher",remPms:"Vor PMS",remPmsSub:"Einen Tag vorher",
     remNote:"Auf dem Sperrbildschirm steht nur ein neutraler Hinweis, nichts über deinen Zyklus.",remBody:"Zeit für einen Blick in deinen Kalender.",
@@ -186,7 +184,7 @@ const STR={
     name:"Name",done:"Done",nameHint:"Shown in the top bar.",namePlaceholder:"e.g. Luna…",save:"Save",
     settings:"Settings",secName:"NAME",optional:"Optional…",secPeriod:"PERIOD",start:"Start",tap:"Tap →",
     duration:"Duration",secCycle:"CYCLE",length:"Length",secAppearance:"APPEARANCE",darkTheme:"Dark theme",language:"Language",
-    deleteAll:"Delete all data",confirmDelete:"Delete all data?",localNote:"Data stays on your device. Only with automatic updates is what you share sent, end-to-end encrypted.",
+    deleteAll:"Delete all data",confirmDelete:"Delete all data?",localNote:"Data stays on your device. There is no server that stores it.",
     cancel:"Cancel",chooseDate:"Choose date",
     shareExport:"Share & export",partnerLink:"PARTNER LINK",shareChoose:"Choose what your partner sees.",
     partnerInfo:"Partner tips",partnerInfoSub:"A short note on how to support them",
@@ -199,12 +197,10 @@ const STR={
     delPeriodStart:"Remove period start",delPeriodStartSub:"Delete this logged start again",
     delPmsStart:"Remove PMS start",delPmsStartSub:"Delete this logged PMS start again",
     periodEvent:"Period",ovulationEvent:"Ovulation",
-    live:"Update automatically",liveSub:"Encrypted. Only someone with the link can read it.",
-    liveOn:"Active. Your partner sees changes automatically.",liveWait:"Waiting for a connection …",
-    liveEnd:"Stop sharing",liveEndErr:"No connection. Please try again later.",
-    loading:"Loading calendar …",loadErr:"No connection. The calendar loads once you are online.",ended:"This calendar is no longer shared.",
-    secNotify:"NOTIFICATIONS",notify:"New entries",notifySub:"Just a heads-up, no details",
-    notifyInstall:"First add the link to your home screen and open it from there.",notifyDenied:"Not enabled. Please allow notifications in your phone's settings.",
+    shareNote:"The link contains your calendar as it is now. Anyone who has it can read it.",
+    resend:"Your partner still has the old version.",resendBtn:"Send new link",later:"Later",
+    oldLink:"This link is no longer updated. Please ask for a new one.",
+    notifyDenied:"Not enabled. Please allow notifications in your phone's settings.",
     notShared:"Not shared",
     secRemind:"REMINDERS",remPeriod:"Before the period",remPeriodSub:"Two days ahead",remPms:"Before PMS",remPmsSub:"One day ahead",
     remNote:"The lock screen only shows a neutral note, nothing about your cycle.",remBody:"Time for a look at your calendar.",
@@ -249,19 +245,12 @@ export default function ShareCycle(){
   const[pv,setPv]=useState(null);
   const[pvRaw,setPvRaw]=useState("");
   const[own,setOwn]=useState(false);
-  // Live sharing — owner: `sync` is the active share, `pend` the keys for a link not shared yet.
-  const[sync,setSync]=useState(null);
-  const[pend,setPend]=useState(newShare);
-  const[live,setLive]=useState(true);
-  const[syncErr,setSyncErr]=useState(false);
-  const[endErr,setEndErr]=useState(false);
-  const[online,setOnline]=useState(0); // bumped on resume/online to retry or refresh
-  const syncBusy=React.useRef(false);
-  // Live sharing — partner: `pvS` is the "<id>.<key>" of the opened link.
-  const[pvS,setPvS]=useState("");
+  // Last shared state {sp,sxt,k,no}: k = what the partner has, no = state she chose not to send.
+  const[sh,setSh]=useState(null);
+  const[pvS,setPvS]=useState(""); // partner: "<id>.<key>" of an old `#s=` link, see oldshare.js
   const[pvMsg,setPvMsg]=useState("");
-  const[ntf,setNtf]=useState(false);
-  const[ntfMsg,setNtfMsg]=useState("");
+
+
 
   useEffect(()=>{
     const h=window.location.hash.replace(/^#/,"");
@@ -273,12 +262,11 @@ export default function ShareCycle(){
     const pref=pvs||s;
     const useSaved=!s?.lp&&!h.startsWith("p=")&&!h.startsWith("s=");
     const sid=h.startsWith("s=")?h.slice(2):(useSaved&&pvs?.s?pvs.s:"");
-    if(parseShare(sid)){
-      // Show the last known state at once; the fetch below brings it up to date.
+    if(sid){
+      // Old automatic link: keep showing what this device last received.
       const c=pvs&&pvs.s===sid&&pvs.p?decShare(pvs.p):null;
-      setPv(c?.lp?c:{nm:"",lp:""});setPvMsg(c?.lp?"":"loading");
-      if(c?.lp)setPvRaw(pvs.p);
-      setPvS(sid);
+      setPv(c||{nm:"",lp:""});setPvMsg("oldLink");setPvS(sid);dropPush();
+      if(c)setPvRaw(pvs.p);
       if(pref?.dk!==undefined)setDk(pref.dk);
       if(pref?.lg!==undefined)setLg(pref.lg);
       return;
@@ -294,8 +282,9 @@ export default function ShareCycle(){
       }
     }
     // `ps` (period-start history) was added later — older entries only carry `lp`.
-    const y=loadSync();
-    if(y?.id){setSync(y);if(y.sp)setSp(y.sp);if(y.sxt!==undefined)setSxt(y.sxt);}
+    const y=NATIVE?null:oldShare(),last=s?.sh||(y?.sent?{sp:y.sp,sxt:y.sxt,k:""}:null);
+    if(y)endOldShare();
+    if(last){setSh(last);if(last.sp)setSp(last.sp);if(last.sxt!==undefined)setSxt(last.sxt);}
     if(s?.lp){setNm(s.nm||"");setPs(s.ps&&s.ps.length?s.ps.slice().sort():[s.lp]);setCl(s.cl||28);setPl(s.pl||5);if(s.dk!==undefined)setDk(s.dk);setPss(s.pss&&s.pss.length?s.pss.slice().sort():(s.lps?[s.lps]:[]));setLg(s.lg!==undefined?s.lg:"de");if(s.rm)setRm(s.rm);}
     else setSSetup(true);
   },[]);
@@ -310,7 +299,7 @@ export default function ShareCycle(){
 
   const lp=ps.length?ps[ps.length-1]:"";
   const lps=pss.length?pss[pss.length-1]:"";
-  useEffect(()=>{if(lp)saveLS({nm,lp,ps,cl,pl,dk,lps,pss,lg,...(NATIVE?{rm}:{})});},[nm,lp,ps,cl,pl,dk,lps,pss,lg,rm]);
+  useEffect(()=>{if(lp)saveLS({nm,lp,ps,cl,pl,dk,lps,pss,lg,...(NATIVE?{rm}:{}),...(sh?{sh}:{})});},[nm,lp,ps,cl,pl,dk,lps,pss,lg,rm,sh]);
   useEffect(()=>{try{document.documentElement.lang=lg;}catch{}},[lg]);
   useEffect(()=>{if(pvRaw||pvS)savePV({p:pvRaw,dk,lg,...(pvS?{s:pvS}:{})});},[pvRaw,pvS,dk,lg]);
   // "Add to Home Screen" would follow the manifest's start_url ("/") and drop the `#p=`
@@ -331,74 +320,12 @@ export default function ShareCycle(){
     setSpd(on("period"));setSfl(on("follicular"));setSov(on("ovulation"));setSlt(on("luteal"));setSpm(on("pms"));
   },[pv&&(JSON.stringify(pv.sp)||"all")]);
 
-  // Resume / back online: retry a pending upload (owner) or fetch the newest state (partner).
+  // Retry the cleanup of an old automatic share once there is a connection.
   useEffect(()=>{
-    const bump=()=>{if(document.visibilityState==="visible")setOnline(n=>n+1);};
-    document.addEventListener("visibilitychange",bump);window.addEventListener("online",bump);
-    return()=>{document.removeEventListener("visibilitychange",bump);window.removeEventListener("online",bump);};
+    if(NATIVE)return;
+    window.addEventListener("online",endOldShare);
+    return()=>window.removeEventListener("online",endOldShare);
   },[]);
-
-  // Partner: fetch the current state on open and on every resume.
-  useEffect(()=>{
-    const sh=parseShare(pvS);if(!sh)return;
-    let off=false;
-    pullShare(sh).then(d=>{
-      if(off)return;
-      if(d==="gone"){setPv({nm:"",lp:""});setPvRaw("");setPvMsg("ended");return;}
-      d=cleanShare(d);
-      if(!d)return;
-      const{sp:dsp,sxt:dsxt,...rest}=d;
-      setPv(d);setPvRaw(encShare(rest,dsp,dsxt));setPvMsg("");
-    }).catch(()=>{if(!off)setPvMsg(m=>m==="loading"?"loadErr":m);});
-    return()=>{off=true;};
-  },[pvS,online]);
-  useEffect(()=>{
-    const sh=parseShare(pvS);if(!sh)return;
-    pushState().then(sub=>{setNtf(!!sub);if(sub)linkPush(sh,sub).catch(()=>{});}).catch(()=>{});
-  },[pvS]);
-  const toggleNtf=async()=>{
-    const sh=parseShare(pvS);setNtfMsg("");
-    if(!pushSupported()){setNtfMsg("notifyInstall");return;}
-    try{
-      if(ntf){await pushOff(sh);setNtf(false);}
-      else if(await pushOn(sh))setNtf(true);
-      else setNtfMsg("notifyDenied");
-    }catch{setNtfMsg("loadErr");}
-  };
-
-  // Owner: exactly what a link shares. Uploaded again whenever it differs from the last upload.
-  const shareObj={nm,lp,ps,cl,pl,...(sp.pms&&pss.length?{pss}:{}),sp,sxt};
-  const shareTxt=lp?JSON.stringify(shareObj):"";
-  useEffect(()=>{
-    if(!sync||pv||!shareTxt||sync.sent===shareTxt||syncBusy.current)return;
-    const up=()=>{
-      if(syncBusy.current)return;
-      syncBusy.current=true;
-      // Only a new or corrected entry the partner can see is worth a notification.
-      let ntfy=false;
-      try{
-        const a=JSON.parse(sync.sent),b=shareObj;
-        ntfy=(b.sp.period&&JSON.stringify(a.ps)!==JSON.stringify(b.ps))||(b.sp.pms&&a.sp.pms&&JSON.stringify(a.pss||[])!==JSON.stringify(b.pss||[]));
-      }catch{}
-      pushShare(sync,shareTxt,ntfy).then(()=>{
-        syncBusy.current=false;setSyncErr(false);
-        const c=loadSync();
-        if(c?.id===sync.id){const n={...c,sent:shareTxt};saveSync(n);setSync(n);}
-      }).catch(()=>{syncBusy.current=false;setSyncErr(true);});
-    };
-    const t=setTimeout(up,1200);
-    const hide=()=>{if(document.visibilityState==="hidden"){clearTimeout(t);up();}};
-    document.addEventListener("visibilitychange",hide);
-    return()=>{clearTimeout(t);document.removeEventListener("visibilitychange",hide);};
-  },[sync,pv,shareTxt,online]);
-  // Keep the choice of shared phases on this device even before the upload went through.
-  useEffect(()=>{if(sync){const c=loadSync();if(c?.id===sync.id)saveSync({...c,sp,sxt});}},[sp,sxt]);
-  const activateLive=()=>{if(live&&!sync){const n={...pend,sp,sxt,sent:""};saveSync(n);setSync(n);}};
-  const stopLive=async()=>{
-    setEndErr(false);
-    try{await endShare(sync);saveSync(null);window.location.reload();}
-    catch{setEndErr(true);}
-  };
 
   const T=dk?DK:LK;
   const L=lg,S=STR[L];
@@ -482,23 +409,22 @@ export default function ShareCycle(){
     return()=>{cancelAnimationFrame(raf);clearTimeout(t);};
   },[ad.lp]);
 
-  const slink=useMemo(()=>{
-    if(!lp)return"";
-    const base=BASE(),k=sync||(live?pend:null);
-    return k?`${base}#s=${k.id}.${k.key}`:`${base}#p=${encShare({nm,lp,ps,cl,pl,...(sp.pms&&pss.length?{pss}:{})},sp,sxt)}`;
-  },[nm,lp,ps,cl,pl,pss,sp,sxt,sync,live]);
+  const slink=useMemo(()=>lp?`${BASE()}#p=${encShare({nm,lp,ps,cl,pl,...(sp.pms&&pss.length?{pss}:{})},sp,sxt)}`:"",[nm,lp,ps,cl,pl,pss,sp,sxt]);
+  // The entries a partner sees. After a change the app offers to send a new link.
+  const shareKey=o=>JSON.stringify([ps,cl,pl,o.pms?pss:[]]);
+  const markShared=()=>setSh({sp,sxt,k:shareKey(sp)});
+  const stale=!pv&&!!sh&&!!lp&&sh.k!==shareKey(sh.sp||sp)&&sh.no!==shareKey(sh.sp||sp);
 
   // Native share sheet (iOS/Android). Falls back to the clipboard on desktop browsers
   // without navigator.share. Must stay synchronous up to the navigator.share() call,
   // otherwise Safari drops the user-gesture and rejects.
   const canShare=!!nativeShare||(typeof navigator!=="undefined"&&typeof navigator.share==="function");
-  const copyLink=async()=>{activateLive();try{await copy(slink);setCp(true);setTimeout(()=>setCp(false),2000);}catch{}};
+  const copyLink=async()=>{try{await copy(slink);markShared();setCp(true);setTimeout(()=>setCp(false),2000);}catch{}};
   const shareLink=async()=>{
     if(!slink)return;
-    activateLive();
     if(canShare){
       const data={title:"ShareCycle",text:nm?`${S.shareText} ${nm}`:S.shareTitle,url:slink};
-      try{await(nativeShare?nativeShare(data):navigator.share(data));return;}
+      try{await(nativeShare?nativeShare(data):navigator.share(data));markShared();return;}
       catch(e){if(nativeShare||e?.name==="AbortError")return;} // closed without sharing
     }
     copyLink();
@@ -724,6 +650,16 @@ export default function ShareCycle(){
         </div>
       )}
 
+      {/* Entries changed since the last shared link */}
+      {(stale||(cp&&!sSh))&&(
+        <div style={{flexShrink:0,display:"flex",alignItems:"center",gap:8,background:T.card2,margin:"8px 14px 0",borderRadius:14,padding:"10px 12px 10px 16px"}}>
+          <span style={{flex:1,fontSize:13,color:T.ink2,lineHeight:1.35,fontFamily:F}}>{stale?S.resend:S.copied}</span>
+          {stale&&<button onClick={()=>setSh(o=>({...o,no:shareKey(o.sp||sp)}))} style={{fontSize:13,fontWeight:600,color:T.muted,padding:"8px 6px",fontFamily:F}}>{S.later}</button>}
+          {stale&&<button onClick={shareLink} style={{fontSize:13,fontWeight:700,color:"#fff",background:T.coral,padding:"8px 12px",borderRadius:999,fontFamily:F}}>{S.resendBtn}</button>}
+        </div>
+      )}
+      {as&&pvMsg==="oldLink"&&<p style={{flexShrink:0,fontSize:13,color:T.ink2,lineHeight:1.4,background:T.card2,margin:"8px 14px 0",borderRadius:14,padding:"10px 16px",fontFamily:F}}>{S.oldLink}</p>}
+
       {!as&&(
         <div style={{padding:"70px 28px",textAlign:"center",display:"flex",flexDirection:"column",alignItems:"center",gap:14,flex:1,overflowY:"auto"}}>
           <img src="/sharecycle-symbol.png" alt="ShareCycle" width="100" height="100" style={{display:"block",objectFit:"contain"}}/>
@@ -825,21 +761,6 @@ export default function ShareCycle(){
                 </div>
               </div>
             </div>
-            {pvS&&pvMsg!=="ended"&&(<div>
-              <div style={{fontSize:11,fontWeight:700,letterSpacing:".1em",textTransform:"uppercase",color:T.muted,margin:"18px 2px 6px",fontFamily:F}}>{S.secNotify}</div>
-              <div style={GRP}>
-                <div style={{...ROW,borderBottom:"none"}}>
-                  <div>
-                    <div style={{fontSize:16,color:T.ink,fontFamily:F}}>{S.notify}</div>
-                    <div style={{fontSize:12,color:T.muted,marginTop:2,fontFamily:F}}>{S.notifySub}</div>
-                  </div>
-                  <div role="switch" aria-checked={ntf} aria-label={S.notify} onClick={toggleNtf} style={{width:50,height:30,flexShrink:0,borderRadius:15,background:ntf?T.coral:T.card3,cursor:"pointer",position:"relative",transition:"background .2s"}}>
-                    <div style={{position:"absolute",top:3,left:ntf?23:3,width:24,height:24,borderRadius:"50%",background:"#fff",transition:"left .2s",boxShadow:"0 1px 4px rgba(0,0,0,.3)"}}/>
-                  </div>
-                </div>
-              </div>
-              {ntfMsg&&<p style={{fontSize:12,color:T.coral,margin:"8px 2px 0",lineHeight:1.5,fontFamily:F}}>{S[ntfMsg]}</p>}
-            </div>)}
             {NATIVE&&!pv&&lp&&(<div>
               <div style={{fontSize:11,fontWeight:700,letterSpacing:".1em",textTransform:"uppercase",color:T.muted,margin:"18px 2px 6px",fontFamily:F}}>{S.secRemind}</div>
               <div style={GRP}>
@@ -863,7 +784,7 @@ export default function ShareCycle(){
             </div>
             <p style={{fontSize:12,color:T.muted,margin:"8px 2px 0",lineHeight:1.5,fontFamily:F}}>{S.medical}</p>
             {lp&&<button onClick={()=>setSSetup(false)} style={{display:"block",width:"100%",background:T.coral,color:"#fff",fontSize:16,fontWeight:700,padding:15,borderRadius:16,border:"none",cursor:"pointer",marginTop:16,fontFamily:F}}>{S.save}</button>}
-            {lp&&<button onClick={async()=>{if(confirm(S.confirmDelete)){if(sync){try{await endShare(sync);}catch{alert(S.liveEndErr);return;}saveSync(null);setSync(null);}setPend(newShare());localStorage.removeItem(SK);setRm({period:false,pms:false});setSel(null);setNm("");setPs([]);setPss([]);setCl(28);setPl(5);setSSetup(true);}}} style={{display:"block",width:"100%",background:T.mauve+"22",color:"#FF453A",fontSize:15,fontWeight:500,padding:14,borderRadius:14,marginTop:10,cursor:"pointer",border:"none",fontFamily:F}}>{S.deleteAll}</button>}
+            {lp&&<button onClick={()=>{if(confirm(S.confirmDelete)){localStorage.removeItem(SK);setSh(null);setRm({period:false,pms:false});setSel(null);setNm("");setPs([]);setPss([]);setCl(28);setPl(5);setSSetup(true);}}} style={{display:"block",width:"100%",background:T.mauve+"22",color:"#FF453A",fontSize:15,fontWeight:500,padding:14,borderRadius:14,marginTop:10,cursor:"pointer",border:"none",fontFamily:F}}>{S.deleteAll}</button>}
             <p style={{fontSize:12,color:T.muted,textAlign:"center",marginTop:18,lineHeight:1.5,fontFamily:F}}>{pv?"":S.localNote}</p>
           </div>
         </div>
@@ -929,22 +850,9 @@ export default function ShareCycle(){
                 </div>
               </div>
             </div>
-            <div style={{...GRP,marginTop:10}}>
-              <div style={{...ROW,borderBottom:"none"}}>
-                <div>
-                  <div style={{fontSize:16,color:T.ink,fontFamily:F}}>{S.live}</div>
-                  <div style={{fontSize:12,color:sync&&syncErr?T.coral:T.muted,marginTop:2,lineHeight:1.4,paddingRight:12,fontFamily:F}}>{!sync?S.liveSub:syncErr?S.liveWait:S.liveOn}</div>
-                </div>
-                {sync
-                  ?<button onClick={stopLive} style={{flexShrink:0,fontSize:13,fontWeight:600,color:T.ink2,padding:"7px 12px",borderRadius:999,background:T.card3,fontFamily:F}}>{S.liveEnd}</button>
-                  :<div role="switch" aria-checked={live} aria-label={S.live} onClick={()=>setLive(v=>!v)} style={{width:50,height:30,flexShrink:0,borderRadius:15,background:live?T.coral:T.card3,cursor:"pointer",position:"relative",transition:"background .2s"}}>
-                    <div style={{position:"absolute",top:3,left:live?23:3,width:24,height:24,borderRadius:"50%",background:"#fff",transition:"left .2s",boxShadow:"0 1px 4px rgba(0,0,0,.3)"}}/>
-                  </div>}
-              </div>
-            </div>
-            {endErr&&<p style={{fontSize:12,color:T.coral,margin:"8px 2px 0",fontFamily:F}}>{S.liveEndErr}</p>}
+            <p style={{fontSize:12,color:T.muted,margin:"12px 2px 0",lineHeight:1.5,fontFamily:F}}>{S.shareNote}</p>
             <div style={{background:T.card2,borderRadius:12,marginTop:12,marginBottom:4}}>
-              <input readOnly value={slink} onCopy={activateLive} onClick={e=>e.target.select()} style={{width:"100%",background:"transparent",border:"none",outline:"none",padding:"12px 14px",fontSize:11,color:T.coral,display:"block",fontFamily:"ui-monospace,monospace"}}/>
+              <input readOnly value={slink} onCopy={markShared} onClick={e=>e.target.select()} style={{width:"100%",background:"transparent",border:"none",outline:"none",padding:"12px 14px",fontSize:11,color:T.coral,display:"block",fontFamily:"ui-monospace,monospace"}}/>
             </div>
             <button onClick={shareLink} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",background:T.coral,color:"#fff",fontSize:16,fontWeight:700,padding:15,borderRadius:16,border:"none",cursor:"pointer",marginTop:8,fontFamily:F}}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V3"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>

@@ -1,6 +1,6 @@
 # App Store: Veröffentlichung der iPhone-App
 
-Stand: 2026-12-29. Die App ist als Capacitor-Projekt fertig vorbereitet (`sharecycle-pwa/ios`). Diese Datei führt durch alles, was noch nötig ist. Sie ersetzt die Checkliste vom 2026-07-09, die noch von „nur Doku“ und „kein Server“ ausging.
+Stand: 2027-01-02. Die App ist als Capacitor-Projekt fertig vorbereitet (`sharecycle-pwa/ios`). Diese Datei führt durch alles, was noch nötig ist. Sie ersetzt die Checkliste vom 2026-07-09, die noch von „nur Doku“ und „kein Server“ ausging.
 
 ## 1. Was nur Michael tun kann
 
@@ -33,7 +33,7 @@ Nach jeder Änderung am Web-Code `npm run ios:sync` ausführen, sonst enthält d
 
 - [ ] Ersteinrichtung, Name mit Tastatur eingeben, Datum wählen
 - [ ] Tag gedrückt halten: kurzes Vibrieren, Periode und PMS eintragen und wieder entfernen
-- [ ] Teilen: das Teilen-Menü öffnet sich, der Link öffnet auf einem zweiten Gerät den Kalender, eine Änderung kommt dort an, „Teilen beenden“ wirkt
+- [ ] Teilen: das Teilen-Menü öffnet sich, der Link öffnet auf einem zweiten Gerät den Kalender. Danach etwas eintragen: „Neuen Link senden“ erscheint
 - [ ] Erinnerungen einschalten, Erlaubnis erscheint. Danach auch einmal ablehnen: Hinweis erscheint
 - [ ] „Apple Kalender“: Erlaubnis erscheint, Einträge stehen am richtigen Tag
 - [ ] „Google Kalender“, Datenschutz und Hilfe öffnen sich in Safari
@@ -56,7 +56,7 @@ Kategorie: Gesundheit und Fitness, zweite Kategorie Lifestyle. Preis: kostenlos.
 | Support-URL | https://sharecycleapp.netlify.app/support.html | |
 | Datenschutz-URL | https://sharecycleapp.netlify.app/privacy.html | |
 
-Beschreibung (1128/4000):
+Beschreibung (1100/4000):
 
 ```text
 ShareCycle is your private cycle calendar. And if you like, your partner sees exactly what you want to show.
@@ -71,12 +71,12 @@ SHARE IT YOUR WAY
 • You choose which phases are displayed
 • Your partner needs no app, the link opens in the browser
 • Optional short tips on what helps in each phase
-• Changes arrive automatically, and you can stop sharing at any time
+• After new entries, one tap sends a new link
 
 PRIVATE
 • No account, no ads, no tracking
-• Your data stays on your device
-• With automatic updates, what you share is end-to-end encrypted. Only someone with the link can read it
+• Your data stays on your device, not on a server
+• What you share is contained in the link itself. Anyone with the link can read it
 • Reminders show only a neutral note on the lock screen
 
 ALSO
@@ -98,7 +98,7 @@ All predictions are estimates. ShareCycle is not a medical device, is not suitab
 | Support-URL | https://sharecycleapp.netlify.app/hilfe.html | |
 | Datenschutz-URL | https://sharecycleapp.netlify.app/datenschutz.html | |
 
-Beschreibung (1317/4000):
+Beschreibung (1278/4000):
 
 ```text
 ShareCycle ist dein privater Zykluskalender. Und wenn du möchtest, sieht dein Partner oder deine Partnerin genau das, was du zeigen willst.
@@ -113,12 +113,12 @@ TEILEN, WIE DU ES WILLST
 • Du wählst, welche Phasen angezeigt werden
 • Dein Partner braucht keine App, der Link öffnet sich im Browser
 • Auf Wunsch mit kurzen Hinweisen, was in welcher Phase guttut
-• Änderungen kommen automatisch an, und du kannst das Teilen jederzeit beenden
+• Nach neuen Einträgen schickst du mit einem Tipp einen neuen Link
 
 PRIVAT
 • Kein Konto, keine Werbung, kein Tracking
-• Deine Daten liegen auf deinem Gerät
-• Beim automatischen Aktualisieren ist das Geteilte Ende-zu-Ende-verschlüsselt. Lesen kann es nur, wer den Link hat
+• Deine Daten liegen auf deinem Gerät und auf keinem Server
+• Geteiltes steckt direkt im Link. Lesen kann es, wer den Link hat
 • Erinnerungen zeigen auf dem Sperrbildschirm nur einen neutralen Hinweis
 
 AUSSERDEM
@@ -139,8 +139,8 @@ Ab April 2027 verlangt Apple zusätzlich Bilder für das iPhone Duo, wenn mit de
 
 | Frage | Antwort | Begründung |
 |---|---|---|
-| App-Datenschutz | „Daten werden nicht erfasst“ | Apple meint mit „erfassen“, dass Daten in lesbarer Form gespeichert werden. Der Server hat nur verschlüsselte Inhalte ohne Schlüssel. Der tägliche Prüfwert der IP-Adresse dient nur dem Schutz vor Missbrauch. Das ist unsere Einschätzung, die Verantwortung für die Angabe liegt bei Michael. |
-| Verschlüsselung | nur Verschlüsselung des Betriebssystems | HTTPS und Web Crypto (AES-GCM) von iOS. In der Info.plist steht deshalb `ITSAppUsesNonExemptEncryption = NO`, die Frage erscheint nicht. |
+| App-Datenschutz | „Daten werden nicht erfasst“ | Die App überträgt keine Daten an uns. Geteiltes steckt im Link, den die Nutzerin selbst verschickt. |
+| Verschlüsselung | keine eigene | Die App verschlüsselt nichts selbst. In der Info.plist steht `ITSAppUsesNonExemptEncryption = NO`, die Frage erscheint nicht. |
 | Altersfreigabe | „Health or Wellness Topics“: ja. „Medical or Treatment Information“: nein. Alles andere: nein | Die Stufe berechnet Apple. |
 | Reguliertes Medizinprodukt | nein | Keine Diagnose, keine Verhütung. Steht so in App, Hilfe und Beschreibung. |
 | Händlerstatus (EU, DSA) | selbst einschätzen | Pflichtangabe. Ein kostenloses Hobbyprojekt ist laut Apple eher „kein Händler“. Als Händler werden Adresse, Telefon und E-Mail im Store veröffentlicht. |
@@ -157,7 +157,7 @@ Native features:
 - Share > Apple Calendar: adds predicted days with write-only calendar access.
 - Share > Share link: system share sheet. The partner opens the link in a browser and needs no app.
 
-The calendar works fully offline. All data stays on the device. Only if the user shares a link with "Update automatically" on is the shared calendar uploaded, end-to-end encrypted. We hold no key and cannot read it.
+The calendar works fully offline. All data stays on the device, there is no server. A shared link contains the calendar data in its URL fragment, which is never sent to the website.
 
 Predictions are calendar-based estimates. The app states that they are not suitable for contraception or diagnosis. Method and sources: Settings > Help & sources.
 ```

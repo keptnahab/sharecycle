@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // With the main manifest iOS installs start_url ("/") and drops the share link's fragment.
 // Share links therefore get partner.webmanifest, which has no start_url: the installed app
-// opens the page URL. It keeps display:standalone, which iOS 16–18 require for push.
+// opens the page URL.
 const manifestForShares = {
   name: 'manifest-for-shares',
   enforce: 'post',
@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: 'ShareCycle – Cycle tracker',
         short_name: 'ShareCycle',
-        description: 'Your private cycle calendar. No accounts, sharing is end-to-end encrypted.',
+        description: 'Your private cycle calendar. No account, no tracking, no server that stores your data.',
         theme_color: '#1A111A',
         background_color: '#1A111A',
         display: 'standalone',
@@ -49,8 +49,6 @@ export default defineConfig(({ mode }) => ({
         ]
       },
       workbox: {
-        importScripts: ['push-sw.js'],
-        globIgnores: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}']
       }
     }),

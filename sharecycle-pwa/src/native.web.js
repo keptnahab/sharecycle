@@ -7,7 +7,6 @@ export const restore = async () => {};
 export const backup = () => {};
 export const share = null;
 export const copy = text => navigator.clipboard.writeText(text);
-export const post = (url, text) => fetch(url, { method: 'POST', body: text, keepalive: true });
 export const allowReminders = async () => false;
 export const setReminders = () => {};
 export const addEvents = null;
